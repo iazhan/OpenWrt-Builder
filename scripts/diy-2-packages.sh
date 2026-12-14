@@ -11,8 +11,6 @@ set -euo pipefail
 source "$GITHUB_WORKSPACE/scripts/third-party-sources.sh"
 
 # ---- 移除 feeds 中的旧版包，替换为固定版本 ----
-rm -rf feeds/packages/net/sing-box
-rm -rf feeds/packages/lang/golang
 rm -rf feeds/luci/applications/luci-app-argon-config
 rm -rf feeds/luci/themes/luci-theme-argon
 rm -rf feeds/luci/themes/luci-theme-aurora
@@ -27,8 +25,8 @@ rm -rf feeds/packages/lang/golang
 clone_pinned_repo "$GOLANG_REPO" "$GOLANG_BRANCH" "$GOLANG_COMMIT" feeds/packages/lang/golang
 
 # ---- 主题（固定 commit）----
-clone_pinned_repo "$ARGON_THEME_REPO" "$ARGON_THEME_BRANCH" "$ARGON_THEME_COMMIT" feeds/luci/themes/luci-theme-argon
-clone_pinned_repo "$ARGON_CONFIG_REPO" "$ARGON_CONFIG_BRANCH" "$ARGON_CONFIG_COMMIT" feeds/luci/applications/luci-app-argon-config
+git_sparse_clone_pinned "$MAOFAN_BRANCH" "$MAOFAN_REPO" "$MAOFAN_COMMIT" \
+  packages/luci-theme-maofan packages/luci-app-maofan packages/maofan-data packages/maofan-stun
 clone_pinned_repo "$AURORA_THEME_REPO" "$AURORA_THEME_BRANCH" "$AURORA_THEME_COMMIT" feeds/luci/themes/luci-theme-aurora
 clone_pinned_repo "$AURORA_CONFIG_REPO" "$AURORA_CONFIG_BRANCH" "$AURORA_CONFIG_COMMIT" feeds/luci/applications/luci-app-aurora-config
 

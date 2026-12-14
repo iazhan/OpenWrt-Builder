@@ -20,19 +20,53 @@ BUILDER_NAME_ESCAPED="$(escape_sed_replacement "$BUILDER_NAME")"
 WIFI_SSID_ESCAPED="$(escape_sed_replacement "$WIFI_SSID")"
 WIFI_PASSWORD_ESCAPED="$(escape_sed_replacement "$WIFI_PASSWORD")"
 
+# ---- 对 find 结果批量执行 sed ----
+# 不用 $(find ...)：目录被上游改名/删除时 find 无输出，sed 会以 "no input files"
+# 退出 4；而 find 自己找不到目录时也会返回非 0。两者都会让 set -e 直接中断构建。
+# 这里统一改成「找不到目标就告警跳过」，真正的缺失交给后面的 defconfig 校验兜底。
+patch_find() {
+  local desc="$1" dir="$2" name="$3" expr="$4"
+  local -a hits=()
+  mapfile -t hits < <(find "$dir" -type f -name "$name" 2>/dev/null || true)
+  if [ "${#hits[@]}" -eq 0 ]; then
+    echo "⚠️ 未找到「${desc}」目标，跳过: ${dir} (-name ${name})"
+    return 0
+  fi
+  local f
+  for f in "${hits[@]}"; do
+    sed -i "$expr" "$f"
+  done
+  echo "✔ ${desc}: 已处理 ${#hits[@]} 个文件"
+}
+
 # ---- 移除 luci-app-attendedsysupgrade ----
-sed -i "/attendedsysupgrade/d" $(find ./feeds/luci/collections/ -type f -name "Makefile")
+patch_find "移除 attendedsysupgrade" ./feeds/luci/collections "Makefile" "/attendedsysupgrade/d"
 
 # ---- 修改默认 IP ----
 sed -i "s/192\.168\.[0-9]*\.[0-9]*/${DEFAULT_IP_ESCAPED}/g" package/base-files/files/bin/config_generate
 # LuCI 网络配置页面中的 IP 引用
-sed -i "s/192\.168\.[0-9]*\.[0-9]*/${DEFAULT_IP_ESCAPED}/g" $(find ./feeds/luci/modules/luci-mod-system/ -type f -name "flash.js")
+patch_find "LuCI 页面 IP 引用" ./feeds/luci/modules/luci-mod-system "flash.js" \
+  "s/192\.168\.[0-9]*\.[0-9]*/${DEFAULT_IP_ESCAPED}/g"
 
 # ---- 修改默认主机名 ----
 sed -i "s/hostname='.*'/hostname='${DEFAULT_HOSTNAME_ESCAPED}'/g" package/base-files/files/bin/config_generate
 
 # ---- 修改默认主题 ----
-sed -i "s/luci-theme-bootstrap/${DEFAULT_THEME_ESCAPED}/g" $(find ./feeds/luci/collections/ -type f -name "Makefile")
+patch_find "默认主题替换" ./feeds/luci/collections "Makefile" \
+  "s/luci-theme-bootstrap/${DEFAULT_THEME_ESCAPED}/g"
+
+# ---- 首次启动激活默认主题 ----
+# 部分主题（如 maofan）只注册 luci.themes 而不主动切换，
+# 这里统一在首次启动时把 luci.main.mediaurlbase 指向该主题目录。
+THEME_DIR="/luci-static/${DEFAULT_THEME#luci-theme-}"
+mkdir -p files/etc/uci-defaults
+cat > files/etc/uci-defaults/60-set-default-theme << SCRIPT
+#!/bin/sh
+uci -q set luci.main.mediaurlbase='${THEME_DIR}'
+uci -q commit luci
+exit 0
+SCRIPT
+chmod +x files/etc/uci-defaults/60-set-default-theme
 
 # ---- 修改默认时区为上海 ----
 # sed -i "s/'UTC'/'CST-8'\n\t\tset system.@system[-1].zonename='Asia\/Shanghai'/g" \
@@ -73,17 +107,21 @@ if [ "$NOWIFI" != "true" ]; then
 fi
 
 # ---- 强制写入基础配置 ----
-{
-  echo "CONFIG_PACKAGE_luci=y"
-  echo "CONFIG_LUCI_LANG_zh_Hans=y"
-  echo "CONFIG_PACKAGE_${DEFAULT_THEME}=y"
-  if [ -n "$THEME_CONFIG_PACKAGE" ]; then
-    echo "CONFIG_PACKAGE_${THEME_CONFIG_PACKAGE}=y"
-  fi
-  # aarch64 上 ruby 默认开启 YJIT，会拉入 rust/host 工具链，
-  # 而 feeds 的 rust 下载预编译 LLVM 已 404，直接导致构建失败
-  echo "# CONFIG_RUBY_ENABLE_YJIT is not set"
-} >> .config
+# 设备 .config 里可能已经选了同一个包，重复行会让 .config 变脏，这里做去重追加
+append_config_once() {
+  local line="$1"
+  grep -qxF "$line" .config 2>/dev/null || echo "$line" >> .config
+}
+
+append_config_once "CONFIG_PACKAGE_luci=y"
+append_config_once "CONFIG_LUCI_LANG_zh_Hans=y"
+append_config_once "CONFIG_PACKAGE_${DEFAULT_THEME}=y"
+if [ -n "$THEME_CONFIG_PACKAGE" ]; then
+  append_config_once "CONFIG_PACKAGE_${THEME_CONFIG_PACKAGE}=y"
+fi
+# aarch64 上 ruby 默认开启 YJIT，会拉入 rust/host 工具链，
+# 而 feeds 的 rust 下载预编译 LLVM 已 404，直接导致构建失败
+append_config_once "# CONFIG_RUBY_ENABLE_YJIT is not set"
 
 # ---- 高通平台专属调整 ----
 # 取消 nss 相关 feed，开启 sqm-nss

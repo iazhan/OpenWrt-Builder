@@ -24,9 +24,6 @@ cfg_get_trimmed_value() {
 
 default_theme_config_package() {
   case "$1" in
-    luci-theme-argon)
-      printf '%s' 'luci-app-argon-config'
-      ;;
     luci-theme-aurora)
       printf '%s' 'luci-app-aurora-config'
       ;;
@@ -38,7 +35,7 @@ default_theme_config_package() {
 
 builder_config_defaults() {
   DEFAULT_IP="192.168.100.1"
-  DEFAULT_THEME="luci-theme-argon"
+  DEFAULT_THEME="luci-theme-maofan"
   THEME_CONFIG_PACKAGE="$(default_theme_config_package "$DEFAULT_THEME")"
   DEFAULT_HOSTNAME="OpenWrt"
   BUILDER_NAME="OpenWrt Builder"

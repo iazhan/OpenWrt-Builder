@@ -8,13 +8,9 @@ GOLANG_REPO="https://github.com/sbwml/packages_lang_golang"
 GOLANG_BRANCH="26.x"
 GOLANG_COMMIT="dd4792423c1e93788fe25415ba04398f9c34e298"
 
-ARGON_THEME_REPO="https://github.com/jerrykuku/luci-theme-argon"
-ARGON_THEME_BRANCH="master"
-ARGON_THEME_COMMIT="7aba78ccb84297496f63e1dacefe64c89d83d72e"
-
-ARGON_CONFIG_REPO="https://github.com/jerrykuku/luci-app-argon-config"
-ARGON_CONFIG_BRANCH="master"
-ARGON_CONFIG_COMMIT="2ddae597f994f8a49358f8dfd03b7e6a732aae63"
+MAOFAN_REPO="https://github.com/huladabang/luci-theme-maofan"
+MAOFAN_BRANCH="main"
+MAOFAN_COMMIT="89b5af1e742555a44489b7154c128337ea28db13"
 
 AURORA_THEME_REPO="https://github.com/eamonxg/luci-theme-aurora"
 AURORA_THEME_BRANCH="master"
@@ -88,8 +84,10 @@ emit_third_party_markdown() {
 
 - \`openwrt_helloworld\`: [sbwml/openwrt_helloworld@${OPENWRT_HELLOWORLD_COMMIT}](https://github.com/sbwml/openwrt_helloworld/commit/${OPENWRT_HELLOWORLD_COMMIT})
 - \`packages_lang_golang\`: [sbwml/packages_lang_golang@${GOLANG_COMMIT}](https://github.com/sbwml/packages_lang_golang/commit/${GOLANG_COMMIT})
-- \`luci-theme-argon\`: [jerrykuku/luci-theme-argon@${ARGON_THEME_COMMIT}](https://github.com/jerrykuku/luci-theme-argon/commit/${ARGON_THEME_COMMIT})
-- \`luci-app-argon-config\`: [jerrykuku/luci-app-argon-config@${ARGON_CONFIG_COMMIT}](https://github.com/jerrykuku/luci-app-argon-config/commit/${ARGON_CONFIG_COMMIT})
+- \`luci-theme-maofan\`: [huladabang/luci-theme-maofan@${MAOFAN_COMMIT}](https://github.com/huladabang/luci-theme-maofan/commit/${MAOFAN_COMMIT})
+- \`luci-app-maofan\`: [huladabang/luci-theme-maofan@${MAOFAN_COMMIT}](https://github.com/huladabang/luci-theme-maofan/commit/${MAOFAN_COMMIT})
+- \`maofan-data\`: [huladabang/luci-theme-maofan@${MAOFAN_COMMIT}](https://github.com/huladabang/luci-theme-maofan/commit/${MAOFAN_COMMIT})
+- \`maofan-stun\`: [huladabang/luci-theme-maofan@${MAOFAN_COMMIT}](https://github.com/huladabang/luci-theme-maofan/commit/${MAOFAN_COMMIT})
 - \`luci-theme-aurora\`: [eamonxg/luci-theme-aurora@${AURORA_THEME_COMMIT}](https://github.com/eamonxg/luci-theme-aurora/commit/${AURORA_THEME_COMMIT})
 - \`luci-app-aurora-config\`: [eamonxg/luci-app-aurora-config@${AURORA_CONFIG_COMMIT}](https://github.com/eamonxg/luci-app-aurora-config/commit/${AURORA_CONFIG_COMMIT})
 - \`luci-app-wolplus\`: [VIKINGYFY/packages@${EXTRA_PACKAGES_COMMIT}](https://github.com/VIKINGYFY/packages/commit/${EXTRA_PACKAGES_COMMIT})
