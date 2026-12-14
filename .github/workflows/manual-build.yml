@@ -29,6 +29,7 @@ jobs:
   build:
     name: 手动编译 [${{ github.event.inputs.config_name }}]
     runs-on: ubuntu-22.04
+    timeout-minutes: 360
 
     steps:
       - name: 检出仓库
@@ -132,13 +133,26 @@ jobs:
           # defconfig 会把被 select 的符号重新算回 y，NOWIFI 配置需要在这里再修剪一次
           bash "$GITHUB_WORKSPACE/scripts/prepare-openwrt.sh" post-defconfig
 
+          # 默认主题来自第三方仓库（固定 commit），被上游改名/移除时会被 defconfig 静默丢弃，
+          # 而首次启动又把 mediaurlbase 指向该主题目录，结果就是 LuCI 打不开
+          # shellcheck source=/dev/null
+          source "$GITHUB_WORKSPACE/scripts/lib-builder-config.sh"
+          load_builder_cfg "$(builder_cfg_path "${CONFIG_NAME}")"
+          for pkg in "$DEFAULT_THEME" "$THEME_CONFIG_PACKAGE"; do
+            [ -n "$pkg" ] || continue
+            grep -q "^CONFIG_PACKAGE_${pkg}=y" .config || {
+              echo "❌ 默认主题相关包 ${pkg} 在 defconfig 后丢失，固件会缺少默认主题"
+              exit 1
+            }
+          done
+
       - name: 缓存 dl 和 ccache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: |
             openwrt/dl
             /workdir/.ccache
-          key: ${{ runner.os }}-manual-${{ github.event.inputs.config_name }}-${{ hashFiles('configs/*.config', 'configs/*.cfg', 'scripts/**/*.sh', 'feeds.conf.default') }}
+          key: ${{ runner.os }}-manual-${{ github.event.inputs.config_name }}-${{ hashFiles('configs/*.config', 'configs/*.cfg', 'scripts/**/*.sh') }}
           restore-keys: |
             ${{ runner.os }}-manual-${{ github.event.inputs.config_name }}-
             ${{ runner.os }}-manual-
@@ -157,7 +171,7 @@ jobs:
           cd openwrt
           export CCACHE_DIR=/workdir/.ccache
           ccache -M 2G || true
-          make -j$(nproc) || make -j1 V=s
+          make -j$(nproc) |& tee build.log || make -j1 V=s |& tee -a build.log
           ccache -s || true
           echo "status=success" >> $GITHUB_OUTPUT
           echo "FILE_DATE=$(date +"%Y%m%d%H%M")" >> $GITHUB_ENV
@@ -185,6 +199,7 @@ jobs:
           mkdir -p failure-logs
           [ -f openwrt/.config ] && cp openwrt/.config failure-logs/ || true
           [ -f openwrt/.config.old ] && cp openwrt/.config.old failure-logs/ || true
+          [ -f openwrt/build.log ] && cp openwrt/build.log failure-logs/ || true
 
       - name: 上传失败日志
         if: failure()

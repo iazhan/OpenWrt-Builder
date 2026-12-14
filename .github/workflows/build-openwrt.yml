@@ -38,7 +38,6 @@ env:
   # 上游已由 LiBwrt/openwrt-6.x 更名为 LiBwrt/LibWrt，分支同步改为 25.12-nss
   REPO_URL: https://github.com/LiBwrt/LibWrt
   REPO_BRANCH: 25.12-nss
-  FEEDS_CONF: feeds.conf.default
   TZ: Asia/Shanghai
 
 jobs:
@@ -49,23 +48,17 @@ jobs:
       matrix: ${{ steps.set-matrix.outputs.matrix }}
     steps:
       - name: 检出仓库
-
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
-
-
-
-      - name: 安装 jq
-
-        run: |
-
-          sudo apt-get update -y
-
-          sudo apt-get install -y jq
-
 
       - name: 生成目标矩阵
         id: set-matrix
         run: |
+          set -euo pipefail
+          # ubuntu runner 自带 jq，这里只做兜底，省掉一次 apt-get 步骤
+          command -v jq >/dev/null 2>&1 || {
+            sudo apt-get update -y
+            sudo apt-get install -y jq
+          }
           if [ -n "${{ github.event.inputs.target }}" ]; then
             echo "matrix={\"include\":[{\"config\":\"${{ github.event.inputs.target }}\"}]}" >> $GITHUB_OUTPUT
           else
@@ -84,6 +77,8 @@ jobs:
     name: 编译 ${{ matrix.config }}
     needs: matrix
     runs-on: ubuntu-22.04
+    # 显式声明时限，避免超时后既拿不到产物也拿不到失败日志
+    timeout-minutes: 360
     permissions:
       contents: write
       actions: write
@@ -192,13 +187,26 @@ jobs:
           # defconfig 会把被 select 的符号重新算回 y，NOWIFI 配置需要在这里再修剪一次
           bash "$GITHUB_WORKSPACE/scripts/prepare-openwrt.sh" post-defconfig
 
+          # 默认主题来自第三方仓库（固定 commit），一旦被上游改名/移除会被 defconfig 静默丢弃，
+          # 而首次启动又把 mediaurlbase 指向该主题目录，结果就是 LuCI 打不开。这里强制校验。
+          # shellcheck source=/dev/null
+          source "$GITHUB_WORKSPACE/scripts/lib-builder-config.sh"
+          load_builder_cfg "$(builder_cfg_path "${CONFIG_NAME}")"
+          for pkg in "$DEFAULT_THEME" "$THEME_CONFIG_PACKAGE"; do
+            [ -n "$pkg" ] || continue
+            grep -q "^CONFIG_PACKAGE_${pkg}=y" .config || {
+              echo "❌ 默认主题相关包 ${pkg} 在 defconfig 后丢失，固件会缺少默认主题"
+              exit 1
+            }
+          done
+
       - name: 缓存 dl 和 ccache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: |
             openwrt/dl
             /workdir/.ccache
-          key: ${{ runner.os }}-openwrt-${{ matrix.config }}-${{ hashFiles('configs/*.config', 'configs/*.cfg', 'scripts/**/*.sh', 'feeds.conf.default') }}
+          key: ${{ runner.os }}-openwrt-${{ matrix.config }}-${{ hashFiles('configs/*.config', 'configs/*.cfg', 'scripts/**/*.sh') }}
           restore-keys: |
             ${{ runner.os }}-openwrt-${{ matrix.config }}-
             ${{ runner.os }}-openwrt-
@@ -221,7 +229,9 @@ jobs:
           ccache -M 2G || true
           ccache -s || true
           echo -e "$(nproc) 线程编译中..."
-          make -j$(nproc) |& tee build.log || make -j1 |& tee -a build.log || make -j1 V=s |& tee -a build.log
+          # 并行编译失败后单线程复跑一次并带 -V=s，只重跑失败的目标，
+          # 避免原来的三连重试在真失败时吃满 6 小时 job 时限
+          make -j$(nproc) |& tee build.log || make -j1 V=s |& tee -a build.log
           ccache -s || true
           echo "status=success" >> $GITHUB_OUTPUT
 
@@ -244,7 +254,9 @@ jobs:
           echo "已编译上游 commit: $(cat "$GITHUB_WORKSPACE/.upstream_commit")"
 
       - name: 保存上游 commit 状态到 Actions Cache
-        if: steps.compile.outputs.status == 'success'
+        # PR 构建不能写入该状态，否则会把「已编译」标记推进到未真正发布的 commit，
+        # 让 check-update 误以为上游没有更新
+        if: github.event_name != 'pull_request' && steps.compile.outputs.status == 'success'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: .upstream_commit
@@ -413,7 +425,8 @@ jobs:
 
       - name: 发布到 Release
         uses: softprops/action-gh-release@5be0e66d93ac7ed76da52eca8bb058f665c3a5fe
-        if: steps.tag.outputs.status == 'success'
+        # PR 构建只做编译验证，不产出 Release，也不删除历史 Release / 运行记录
+        if: github.event_name != 'pull_request' && steps.tag.outputs.status == 'success'
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag_name: ${{ steps.tag.outputs.release_tag }}
@@ -423,7 +436,7 @@ jobs:
 
       - name: 删除旧的 Releases
         uses: dev-drprasad/delete-older-releases@dfbe6be2a006e9475dfcbe5b8d201f1824c2a9fe
-        if: steps.compile.outputs.status == 'success'
+        if: github.event_name != 'pull_request' && steps.compile.outputs.status == 'success'
         continue-on-error: true
         with:
           keep_latest: 5
@@ -433,7 +446,7 @@ jobs:
 
       - name: 删除旧的 Workflow 运行记录
         uses: Mattraks/delete-workflow-runs@bd2822c9d98065c9766fb1f4bbc32325c47de4fb
-        if: steps.compile.outputs.status == 'success'
+        if: github.event_name != 'pull_request' && steps.compile.outputs.status == 'success'
         continue-on-error: true
         with:
           retain_days: 1

@@ -14,7 +14,7 @@ usage() {
 用法：prepare-openwrt.sh <pre-feeds|load-config|run-diy-scripts|post-defconfig|clean-downloads>
 
 可用子命令：
-  pre-feeds        在 feeds update 前执行 customize.sh，并覆盖 feeds.conf.default
+  pre-feeds        在 feeds update 前执行 customize.sh；若仓库根存在 feeds.conf.default 则用它覆盖上游
   load-config      加载 configs/<设备>.config（找不到则回退到 default.config），延后到 DIY 后统一执行 make defconfig
   run-diy-scripts  按文件名排序执行所有 diy-*.sh 脚本
   post-defconfig   make defconfig 之后执行（NOWIFI 时二次修剪无线符号并校验）
@@ -34,6 +34,8 @@ fi
 OPENWRT_DIR="$(cd "${OPENWRT_DIR}" && pwd)"
 
 # 在 feeds update 前同步 feeds.conf.default，并执行可选的 customize.sh。
+# 注意：本仓库默认不带 feeds.conf.default，直接沿用上游；需要换 feeds 源的 fork
+# 把文件放到仓库根目录即可，这里会自动覆盖。
 run_customize() {
   if [ -f "${WORKSPACE_DIR}/feeds.conf.default" ]; then
     cp "${WORKSPACE_DIR}/feeds.conf.default" "${OPENWRT_DIR}/feeds.conf.default"

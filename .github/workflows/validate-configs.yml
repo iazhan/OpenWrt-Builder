@@ -33,13 +33,25 @@ jobs:
             echo "❌ 未找到 configs/*.config"
             exit 1
           fi
+          checked=0
           for f in "${files[@]}"; do
+            # default.config 只是模板/回退配置，内容全部被注释，
+            # 不能当成设备配置校验（build-openwrt 的矩阵同样排除它）
+            if [ "$(basename "$f" .config)" = 'default' ]; then
+              echo "ℹ️ 跳过模板配置: $f"
+              continue
+            fi
             grep -q '^CONFIG_TARGET_' "$f" || {
               echo "❌ $f 缺少 CONFIG_TARGET_ 前缀配置"
               exit 1
             }
+            checked=$((checked + 1))
           done
-          echo "✅ config 文件基础检查通过"
+          if [ "$checked" -eq 0 ]; then
+            echo "❌ 除 default.config 模板外没有任何设备配置"
+            exit 1
+          fi
+          echo "✅ config 文件基础检查通过（$checked 个设备配置）"
 
       - name: Validate cfg files
         run: |

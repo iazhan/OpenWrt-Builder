@@ -15,7 +15,7 @@
 # 执行阶段：feeds install 之后、make 编译之前
 # ============================================================
 
-set -e
+set -euo pipefail
 
 OPENWRT_DIR="${OPENWRT_DIR:-$(pwd)}"
 MBEDTLS_MK="${OPENWRT_DIR}/package/libs/mbedtls/Makefile"
@@ -35,9 +35,10 @@ if grep -q "FIX-GCC14" "${MBEDTLS_MK}"; then
     exit 0
 fi
 
-# ---------- 备份 ----------
-cp "${MBEDTLS_MK}" "${MBEDTLS_MK}.bak"
-echo "[INFO] 已备份至: ${MBEDTLS_MK}.bak"
+# ---------- 备份（放 /tmp，避免在源码树里留下 .bak）----------
+BAK="$(mktemp "${TMPDIR:-/tmp}/mbedtls-Makefile.XXXXXX")"
+cp "${MBEDTLS_MK}" "${BAK}"
+echo "[INFO] 已备份至: ${BAK}"
 
 # ---------- 打印 include 行辅助调试 ----------
 echo "[DEBUG] Makefile 中 include 行如下："
@@ -53,7 +54,7 @@ awk '
     print ""
 }
 { print }
-' "${MBEDTLS_MK}.bak" > "${MBEDTLS_MK}"
+' "${BAK}" > "${MBEDTLS_MK}"
 
 # ---------- 验证 ----------
 if grep -q "FIX-GCC14" "${MBEDTLS_MK}"; then
