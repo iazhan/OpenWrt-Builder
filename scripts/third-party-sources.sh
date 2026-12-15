@@ -32,6 +32,13 @@ OPENCLASH_REPO="https://github.com/vernesong/OpenClash"
 OPENCLASH_BRANCH="master"
 OPENCLASH_COMMIT="a9e5d98cd664917724dbfb0a31440e512ab45a1b"
 
+# OpenClash 的 Meta 内核（clash_meta）不在插件包里，单独放在 core 分支。
+# 这里固定 core 分支 commit + tar.gz 的 sha256，构建时直接打进镜像。
+OPENCLASH_CORE_RAW="https://raw.githubusercontent.com/vernesong/OpenClash"
+OPENCLASH_CORE_COMMIT="b39bb7f427773b2058e2458b05d2903165150a09"
+OPENCLASH_CORE_PATH="master/meta"
+OPENCLASH_CORE_SHA256_ARM64="aae510c46001b8784b1480be94c3c740db9b387e5419604abaafa4189cd99c6d"
+
 clone_pinned_repo() {
   local repo="$1"
   local branch="$2"
@@ -93,5 +100,6 @@ emit_third_party_markdown() {
 - \`luci-app-wolplus\`: [VIKINGYFY/packages@${EXTRA_PACKAGES_COMMIT}](https://github.com/VIKINGYFY/packages/commit/${EXTRA_PACKAGES_COMMIT})
 - \`luci-app-lucky\`: [gdy666/luci-app-lucky@${LUCKY_COMMIT}](https://github.com/gdy666/luci-app-lucky/commit/${LUCKY_COMMIT})
 - \`luci-app-openclash\`: [vernesong/OpenClash@${OPENCLASH_COMMIT}](https://github.com/vernesong/OpenClash/commit/${OPENCLASH_COMMIT})
+- \`clash_meta\`（OpenClash Meta 内核）: [vernesong/OpenClash@${OPENCLASH_CORE_COMMIT}](https://github.com/vernesong/OpenClash/commit/${OPENCLASH_CORE_COMMIT})
 EOF
 }
