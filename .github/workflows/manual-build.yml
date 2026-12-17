@@ -85,12 +85,11 @@ jobs:
           set -euo pipefail
           bash "$GITHUB_WORKSPACE/scripts/prepare-openwrt.sh" pre-feeds
 
-      - name: 更新并安装 feeds
+      - name: 更新 feeds（不执行 install -a）
         run: |
           set -euo pipefail
           cd openwrt
           ./scripts/feeds update -a
-          ./scripts/feeds install -a
 
       - name: 加载配置
         env:
@@ -105,6 +104,13 @@ jobs:
         run: |
           set -euo pipefail
           bash "$GITHUB_WORKSPACE/scripts/prepare-openwrt.sh" run-diy-scripts
+
+      - name: 选择性安装 feeds 包
+        env:
+          CONFIG_NAME: ${{ github.event.inputs.config_name }}
+        run: |
+          set -euo pipefail
+          bash "$GITHUB_WORKSPACE/scripts/prepare-openwrt.sh" install-feeds
 
       - name: 重新同步配置
         env:
@@ -129,6 +135,21 @@ jobs:
             exit 1
           fi
           grep -E '^CONFIG_TARGET_(DEVICE_)?[a-z0-9_]+=y' .config | head -20
+
+          # 配置文件中选中的包必须在 defconfig 后保留，避免编出"成功但缺包"的固件
+          missing=0
+          while IFS= read -r pkg; do
+            [ -n "$pkg" ] || continue
+            if grep -q "^CONFIG_PACKAGE_${pkg}=" .config; then
+              continue
+            fi
+            echo "❌ 配置包在 defconfig 后丢失: ${pkg}"
+            missing=1
+          done < <(sed -n -E 's/^CONFIG_PACKAGE_([A-Za-z0-9_.+-]+)=[ym]([[:space:]]|#|$).*/\1/p' "$SRC_CFG" | sort -u)
+          if [ "$missing" -ne 0 ]; then
+            echo "   请检查该包是否在 feeds 中可用，或是否被上游改名/移除"
+            exit 1
+          fi
 
           # defconfig 会把被 select 的符号重新算回 y，NOWIFI 配置需要在这里再修剪一次
           bash "$GITHUB_WORKSPACE/scripts/prepare-openwrt.sh" post-defconfig

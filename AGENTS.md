@@ -10,6 +10,11 @@ This repository is a build wrapper for `LiBwrt/LibWrt` (branch `25.12-nss`, form
 
 Keep new device support in matching `configs/<name>.config` and `configs/<name>.cfg` files, and keep custom build steps in numbered `scripts/diy-<n>-<name>.sh` files.
 
+## Mandatory Build Invariants
+1. **Never use `make olddefconfig`.** OpenWrt has no such target; it falls into the catch-all rule and launches interactive `menuconfig` (fails headless with `Error opening terminal: unknown.`). Always use `make defconfig`.
+2. **Never use `./scripts/feeds install -a`.** It links every package from all feeds and can pull unrelated packages / Kconfig recursive-dependency issues into `defconfig`. Use `prepare-openwrt.sh install-feeds` (`scripts/lib-feeds.sh`), which installs only packages selected in `.config`; feed dependencies are resolved recursively by `scripts/feeds install`.
+3. **Keep `diy-2-packages.sh` re-indexing local feed replacements** with `./scripts/feeds update -i luci packages` instead of full `feeds update -a` / `install -a`.
+
 ## Build, Test, and Development Commands
 This repo is driven primarily through GitHub Actions. Local checks are lightweight:
 

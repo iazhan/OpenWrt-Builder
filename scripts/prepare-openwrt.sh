@@ -11,12 +11,13 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-用法：prepare-openwrt.sh <pre-feeds|load-config|run-diy-scripts|post-defconfig|clean-downloads>
+用法：prepare-openwrt.sh <pre-feeds|load-config|run-diy-scripts|install-feeds|post-defconfig|clean-downloads>
 
 可用子命令：
   pre-feeds        在 feeds update 前执行 customize.sh；若仓库根存在 feeds.conf.default 则用它覆盖上游
   load-config      加载 configs/<设备>.config（找不到则回退到 default.config），延后到 DIY 后统一执行 make defconfig
   run-diy-scripts  按文件名排序执行所有 diy-*.sh 脚本
+  install-feeds    按当前 .config 中选中的 CONFIG_PACKAGE_* 选择性执行 feeds install
   post-defconfig   make defconfig 之后执行（NOWIFI 时二次修剪无线符号并校验）
   clean-downloads  清理 dl 目录中的异常小文件，但保留 go-mod-cache
 EOF
@@ -94,6 +95,13 @@ run_diy_scripts() {
   done
 }
 
+# 执行选择性 feeds install，替代 `./scripts/feeds install -a`
+install_feeds() {
+  # shellcheck source=/dev/null
+  source "${WORKSPACE_DIR}/scripts/lib-feeds.sh"
+  install_selected_feeds "${OPENWRT_DIR}"
+}
+
 # make defconfig 之后执行：defconfig 会把被 select 的符号重新算成 y，
 # 这里按 cfg 再修剪一次，并校验有没有残留。
 post_defconfig() {
@@ -152,6 +160,9 @@ case "${1:-}" in
     ;;
   run-diy-scripts)
     run_diy_scripts
+    ;;
+  install-feeds)
+    install_feeds
     ;;
   post-defconfig)
     post_defconfig

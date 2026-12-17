@@ -87,7 +87,9 @@ git_sparse_clone_pinned() {
 
 emit_third_party_markdown() {
   cat <<EOF
-## 🔗 第三方依赖版本
+## 🧩 第三方组件
+
+第三方依赖固定版本：
 
 - \`openwrt_helloworld\`: [sbwml/openwrt_helloworld@${OPENWRT_HELLOWORLD_COMMIT}](https://github.com/sbwml/openwrt_helloworld/commit/${OPENWRT_HELLOWORLD_COMMIT})
 - \`packages_lang_golang\`: [sbwml/packages_lang_golang@${GOLANG_COMMIT}](https://github.com/sbwml/packages_lang_golang/commit/${GOLANG_COMMIT})

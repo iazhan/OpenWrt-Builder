@@ -17,39 +17,59 @@
 > 这个仓库当前只维护并发布 **兆能 M2 无 Wi-Fi 版（ZN M2 / NOWiFi）** 固件。  
 > 仓库虽然是模板形式，支持 fork 后继续扩展，但本仓库默认 **只编译兆能 M2（NOWiFi）**。
 
-## 项目定位
+## 设备与上游
 
-本仓库不是 OpenWrt 源码仓库，而是 [LiBwrt/LibWrt](https://github.com/LiBwrt/LibWrt) 的自动化编译外壳，用来完成以下事情：
+本仓库不是 OpenWrt 源码仓库，而是 [LiBwrt/LibWrt](https://github.com/LiBwrt/LibWrt) 的自动化编译外壳：拉取上游源码、加载配置、执行 `scripts/customize.sh` 与 `scripts/diy-*.sh`，并自动上传 Artifact、发布 Release。
 
-- 拉取上游 OpenWrt 源码
-- 加载 `configs/*.config` 与 `configs/*.cfg`
-- 在编译前执行 `scripts/customize.sh` 和 `scripts/diy-*.sh`
-- 自动上传 Artifact 与发布 Release
-- 定时检查上游更新并触发构建
-- 为 fork 用户提供一个可自由改造的编译模板
-
-当前仓库默认使用的上游信息：
-
-- 上游仓库：`LiBwrt/LibWrt`
-- 上游分支：`25.12-nss`
+| 项目 | 内容 |
+| --- | --- |
+| 当前维护设备 | 兆能 M2 无 Wi-Fi 版（ZN M2 / NOWiFi） |
+| 平台 | Qualcomm IPQ60xx（`qualcommax/ipq60xx`） |
+| 上游源码 | [`LiBwrt/LibWrt`](https://github.com/LiBwrt/LibWrt) |
+| 上游分支 | `25.12-nss`（内核 6.12，ImmortalWrt 25.12 基线） |
+| 默认配置 | `configs/ZN_M2-NOWiFi.config` + `configs/ZN_M2-NOWiFi.cfg` |
+| 变体 | `NOWIFI=true`（无 Wi-Fi 版） |
+| 产物 | `*_sysupgrade_*`（正式升级固件）、`*_factory_*`（目标平台提供时） |
 
 > [!NOTE]
 > 上游 `LiBwrt/openwrt-6.x` 已更名为 [`LiBwrt/LibWrt`](https://github.com/LiBwrt/LibWrt)，分支从 `main-nss` 改为 `25.12-nss`（内核 6.12，基线由 OpenWrt 6.x 切到 ImmortalWrt 25.12）。
 > 旧地址仍会 301 重定向，但 `main-nss` 分支已不存在，必须改用新地址 + 新分支，否则克隆会直接失败。
 
-## 当前仓库实际编译范围
+补充说明：`configs/ZN_M2-NOWiFi.cfg` 中 `NOWIFI=true` 表示当前发布的是无 Wi-Fi 变体；`configs/default.config` / `default.cfg` 只是模板与回退配置；如果你 fork 后新增自己的 `configs/<device>.config`，才会扩展到你自己的设备。
 
-当前仓库内真正维护、编译并发布的设备只有 1 个：
+## 定位与内置清单
 
-| 设备型号 | 平台 | Target / Subtarget | 配置文件 | 说明 |
-| --- | --- | --- | --- | --- |
-| 兆能 M2 无 Wi-Fi 版（ZN M2 / NOWiFi） | Qualcomm IPQ60xx | `qualcommax/ipq60xx` | `configs/ZN_M2-NOWiFi.config` / `configs/ZN_M2-NOWiFi.cfg` | 当前仓库唯一实际维护的固件目标 |
+定位：**兆能 M2（IPQ6018 / 512MB）无 Wi-Fi 版主路由固件**，基于 LibWrt 25.12-nss（ImmortalWrt 25.12 + Linux 6.12）与 NSS 硬件加速；当前仓库只维护并发布这一个设备变体。
 
-补充说明：
+| 分类 | 已内置组件 | 说明 |
+| --- | --- | --- |
+| 底层优化 | Linux 6.12、`-O3 -pipe -march=armv8-a+crypto+crc -mcpu=cortex-a53+crypto+crc -mtune=cortex-a53`、`CONFIG_CCACHE=y` | 针对 IPQ6018 Cortex-A53 与加密扩展优化，构建启用 ccache |
+| 平台与加速 | NSS 固件 `12.5`、`kmod-qca-nss-drv-{igs,map-t,pppoe,pptp,qdisc}`、`kmod-qca-mcs`、`kmod-qca-nss-macsec`、`kmod-nft-offload` | IPQ60xx NSS 硬件转发与 NAT / PPPoE / PPTP 卸载、FullCone / Flow Offload |
+| 内存与性能 | `zram-swap`、`kmod-lib-lz4`、`SKB Recycler`、`CoreMark`（多线程 / O3） | 512MB 内存优化、zram、收包内存回收与性能测试 |
+| 纯无 Wi-Fi（NOWIFI） | `NOWIFI=true`、`lib-nowifi.sh`、`diy-4-nowifi.sh`、`post-defconfig` | defconfig 前后两阶段按目录剔除无线驱动 / 固件 / 配置服务，保留 `iwinfo` / `rpcd-mod-iwinfo` 供 LuCI 依赖 |
+| 界面与主题 | `luci`、`luci-compat`、`luci-theme-maofan`（固定 commit）、`luci-app-maofan` / `maofan-data` / `maofan-stun`、`luci-theme-bootstrap`、`default-settings` / `default-settings-chn`、中文语言包 | 默认 MaoFan 主题，首次启动自动激活；中文界面与 LuCI 状态页构建署名 |
+| 透明代理 | `luci-app-openclash`（固定 commit）、Meta 内核 `clash_meta` 打包进镜像 | OpenClash 开箱可用（内核下载失败仅告警）；`sing-box` / HomeProxy 暂未启用 |
+| DNS 与组网 | `smartdns` + `luci-app-smartdns`、`chinadns-ng`、`wireguard-tools` / `luci-proto-wireguard` | DNS 分流与 WireGuard VPN |
+| 守护与工具 | `luci-app-ttyd` + `ttyd`、`luci-app-upnp` + `miniupnpd-nftables`、`luci-app-wol` + `etherwake`、`luci-app-lucky` + `lucky`、`htop`、`ca-certificates`、`resolveip` | Web 终端、UPnP、网络唤醒、Lucky 服务与基础诊断 |
+| 第三方组件 | MaoFan（`89b5af1`）、Lucky（`c173056`）、OpenClash（`a9e5d98`）+ Meta 内核（`b39bb7f`）、`openwrt_helloworld`（`a1f228d`）、Golang（`dd47924`）、Aurora 主题 / 配置、`luci-app-wolplus` | 固定 commit 保证可复现；部分包为 fork 预留，当前配置未启用 |
+| 模板扩展 | `configs/<设备>.config` + `<设备>.cfg`、`scripts/diy-<数字>-*.sh`、`feeds.conf.default` 覆盖入口 | 可按设备 / 包清单自由扩展，无需改动 workflow |
 
-- `configs/ZN_M2-NOWiFi.cfg` 中设置了 `NOWIFI=true`，表示当前发布的是 **无 Wi-Fi 变体**。
-- `configs/default.config` 和 `configs/default.cfg` 只是模板 / 回退配置，不代表一个实际维护中的设备型号。
-- 如果你 fork 这个仓库并新增自己的 `configs/<device>.config`，才会扩展到你自己的设备。
+## 两个关键构建约束
+
+1. **只用 `make defconfig`**：OpenWrt 构建系统没有 `olddefconfig` 目标。`make olddefconfig` 会命中万能规则并进入交互式 `menuconfig`，在无 TTY 的 CI 环境中直接以 `Error opening terminal: unknown.` 失败。本仓库所有 workflow 均使用 `make defconfig`。
+2. **不要执行 `./scripts/feeds install -a`**：全量安装会把所有 feed 的全部包都链入源码树，包括与当前设备无关的包，容易触发 Kconfig 递归依赖问题，并拖慢配置阶段。本仓库的处理方式：
+   - `./scripts/feeds update -a` 只拉取 feed 源码并生成索引；
+   - `scripts/lib-feeds.sh` 从当前 `.config` 提取选中的 `CONFIG_PACKAGE_*=y/m`（兼容行尾注释、`=m` 与本地 `package/` 同名包覆盖），仅对这些包执行 `./scripts/feeds install <pkg...>`，依赖由 feeds 脚本按 `DEPENDS` 递归补齐；
+   - `validate-configs.yml` 设有回归检查，阻止 `feeds install -a` / `make olddefconfig` 再次进入脚本或工作流。
+
+## 其他已固化的修复
+
+- aarch64 上 `# CONFIG_RUBY_ENABLE_YJIT is not set`，避免拉入 `rust/host` 因预编译 LLVM 404 导致失败（配置与 `diy-1-settings.sh` 双重保证）
+- `diy-2-packages.sh` 用 `feeds update -i luci packages` 重建被替换 / 新增 feed 目录的索引，不再整包 `feeds update -a` / `install -a`
+- NOWIFI：按目录整体关闭无线栈子包（避免只关 `kmod-ath11k` 后 `qmi_helpers.ko` 缺失），同时保留 `iwinfo` / `rpcd-mod-iwinfo`
+- `mbedtls` 在 GCC14 + musl fortify 下的 `memset` 内联失败（`diy-3-fix_mbedtls.sh`，文件不存在时告警跳过）
+- OpenClash Meta 内核构建时直接打入镜像（`diy-5-openclash.sh`，校验 sha256，下载失败仅告警）
+- defconfig 后会校验配置文件中选中的包是否全部保留（两个构建 workflow 均内置检查）
 
 ## 上游支持设备清单
 
@@ -118,8 +138,9 @@
 - 上游更新状态保存在 Actions Cache 中，不产生额外的提交记录
 - 构建成功后自动上传 Artifact 与 Release
 - 构建失败后自动上传失败日志
-- 提供 `validate-configs.yml` 校验配置文件与脚本命名
+- 提供 `validate-configs.yml` 校验配置文件与脚本命名 / 语法 / 禁用命令
 - 通过 `scripts/prepare-openwrt.sh` 动态发现并执行 `scripts/diy-*.sh`
+- 通过 `scripts/lib-feeds.sh` 按 `.config` 选择性安装 feeds 包，不使用 `feeds install -a`
 
 ## 工作流说明
 
@@ -129,7 +150,21 @@
 | 手动编译 | `.github/workflows/manual-build.yml` | 在 Actions 页面手动指定配置名称进行构建 |
 | 上游更新检查 | `.github/workflows/check-update.yml` | 检查 `LiBwrt/LibWrt` 是否有新提交 |
 | 定时触发 | `.github/workflows/schedule-build.yml` | 配合仓库变量按计划触发构建 |
-| 配置校验 | `.github/workflows/validate-configs.yml` | 校验 `.config`、`.cfg` 和脚本命名 / 语法 |
+| 配置校验 | `.github/workflows/validate-configs.yml` | 校验 `.config`、`.cfg`、脚本命名 / 语法与禁用命令 |
+
+## 编译流程（GitHub Actions）
+
+1. 推送到 `main`，或在 Actions 页面手动触发 `Build OpenWrt` / `手动触发编译`（也可由上游更新检查或定时任务触发）。
+2. 工作流依次执行：
+   1. 克隆 `LiBwrt/LibWrt`
+   2. `prepare-openwrt.sh pre-feeds`（`customize.sh`）
+   3. `./scripts/feeds update -a`
+   4. `prepare-openwrt.sh load-config`（复制 `configs/<设备>.config` 为 `.config`）
+   5. `prepare-openwrt.sh run-diy-scripts`（按编号执行 `diy-*.sh`）
+   6. `prepare-openwrt.sh install-feeds`（选择性安装 feed 包）
+   7. `make defconfig` + 目标 / 设备 / 配置包校验 + `post-defconfig`
+   8. `make download` → `make -j$(nproc)`（失败回退 `make -j1 V=s`）
+   9. 整理固件、上传 Artifacts、发布 Release（PR 只编译不出 Release）
 
 ## 目录结构
 
@@ -151,7 +186,11 @@
 │  ├─ diy-1-settings.sh
 │  ├─ diy-2-packages.sh
 │  ├─ diy-3-fix_mbedtls.sh
+│  ├─ diy-4-nowifi.sh
+│  ├─ diy-5-openclash.sh
 │  ├─ lib-builder-config.sh
+│  ├─ lib-feeds.sh
+│  ├─ lib-nowifi.sh
 │  ├─ prepare-openwrt.sh
 │  └─ third-party-sources.sh
 ├─ docs/
@@ -214,7 +253,8 @@ diy-<数字>-<描述>.sh
 git clone --depth 1 --single-branch --branch 25.12-nss https://github.com/LiBwrt/LibWrt openwrt
 cd openwrt
 ./scripts/feeds update -a
-./scripts/feeds install -a
+# 仅在生成 .config 时按需安装包；不要在本仓库构建流程中使用 feeds install -a
+./scripts/feeds install luci luci-theme-maofan
 make menuconfig
 ```
 

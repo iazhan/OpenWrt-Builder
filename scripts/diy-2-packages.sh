@@ -39,8 +39,9 @@ git_sparse_clone_pinned "$LUCKY_BRANCH" "$LUCKY_REPO" "$LUCKY_COMMIT" lucky luci
 # ---- OpenClash（固定 commit 稀疏克隆）----
 git_sparse_clone_pinned "$OPENCLASH_BRANCH" "$OPENCLASH_REPO" "$OPENCLASH_COMMIT" luci-app-openclash
 
-# ---- 重新 install，让编译系统识别替换后的包 ----
-./scripts/feeds update -a
-./scripts/feeds install -a
+# ---- 重新生成被替换/新增目录的 feeds 索引 ----
+# 不执行 feeds install -a：包安装由 prepare-openwrt.sh install-feeds
+# 按 .config 选择性完成；这里只需让 luci/packages 索引识别替换后的目录。
+./scripts/feeds update -i luci packages
 
 echo "✅ diy-2-packages.sh 执行完毕"

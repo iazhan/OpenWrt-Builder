@@ -139,12 +139,11 @@ jobs:
           set -euo pipefail
           bash "$GITHUB_WORKSPACE/scripts/prepare-openwrt.sh" pre-feeds
 
-      - name: 更新并安装 feeds
+      - name: 更新 feeds（不执行 install -a）
         run: |
           set -euo pipefail
           cd openwrt
           ./scripts/feeds update -a
-          ./scripts/feeds install -a
 
       - name: 加载配置文件
         env:
@@ -159,6 +158,13 @@ jobs:
         run: |
           set -euo pipefail
           bash "$GITHUB_WORKSPACE/scripts/prepare-openwrt.sh" run-diy-scripts
+
+      - name: 选择性安装 feeds 包
+        env:
+          CONFIG_NAME: ${{ matrix.config }}
+        run: |
+          set -euo pipefail
+          bash "$GITHUB_WORKSPACE/scripts/prepare-openwrt.sh" install-feeds
 
       - name: 重新同步配置
         env:
@@ -183,6 +189,21 @@ jobs:
             exit 1
           fi
           grep -E '^CONFIG_TARGET_(DEVICE_)?[a-z0-9_]+=y' .config | head -20
+
+          # 配置文件中选中的包必须在 defconfig 后保留，避免编出"成功但缺包"的固件
+          missing=0
+          while IFS= read -r pkg; do
+            [ -n "$pkg" ] || continue
+            if grep -q "^CONFIG_PACKAGE_${pkg}=" .config; then
+              continue
+            fi
+            echo "❌ 配置包在 defconfig 后丢失: ${pkg}"
+            missing=1
+          done < <(sed -n -E 's/^CONFIG_PACKAGE_([A-Za-z0-9_.+-]+)=[ym]([[:space:]]|#|$).*/\1/p' "$SRC_CFG" | sort -u)
+          if [ "$missing" -ne 0 ]; then
+            echo "   请检查该包是否在 feeds 中可用，或是否被上游改名/移除"
+            exit 1
+          fi
 
           # defconfig 会把被 select 的符号重新算回 y，NOWIFI 配置需要在这里再修剪一次
           bash "$GITHUB_WORKSPACE/scripts/prepare-openwrt.sh" post-defconfig
@@ -368,13 +389,17 @@ jobs:
           echo "release_name=$PRETTY_NAME" >> $GITHUB_OUTPUT
 
           cd /workdir/openwrt
-          COMMIT_HASH=$(git log -1 --format="%H" | cut -c1-8)
+          COMMIT_FULL=$(git log -1 --format="%H")
+          COMMIT_HASH="${COMMIT_FULL:0:8}"
           COMMIT_AUTHOR=$(git log -1 --format="%an")
+          COMMIT_AUTHOR="${COMMIT_AUTHOR//|/\\|}"
           COMMIT_DATE=$(git log -1 --format="%cd" --date=format:"%Y-%m-%d")
           COMMIT_MSG=$(git log -1 --format="%s")
+          COMMIT_MSG="${COMMIT_MSG//|/\\|}"
           cd $GITHUB_WORKSPACE
 
           CONFIG="${{ matrix.config }}"
+          REPO_SLUG="${REPO_URL#https://github.com/}"
           source "$GITHUB_WORKSPACE/scripts/lib-builder-config.sh"
           CFG_FILE="$(builder_cfg_path "$CONFIG")"
           load_builder_cfg "$CFG_FILE"
@@ -389,36 +414,46 @@ jobs:
             echo ""
             echo "| 项目 | 内容 |"
             echo "|------|------|"
-            echo "| 🖥️ 平台 | \`${CONFIG}\` |"
-            echo "| 🔗 固件源码 | [$REPO_URL]($REPO_URL) |"
-            echo "| 🌿 源码分支 | \`$REPO_BRANCH\` |"
-            echo "| 🌐 默认地址 | \`${DEFAULT_IP}\` |"
+            echo "| 🎯 设备 | 兆能 M2 无 Wi-Fi 版（ZN M2 / NOWiFi） |"
+            echo "| 🧩 平台 | \`qualcommax / ipq60xx\`（配置 \`${CONFIG}\`） |"
+            echo "| 🌐 管理地址 | \`${DEFAULT_IP}\`（用户 \`root\`，无密码） |"
             echo "| 🎨 默认主题 | \`${DEFAULT_THEME}\` |"
-            echo "| 🔑 默认密码 | 无 |"
             if [ "$NOWIFI" = "true" ]; then
-              echo "| 📶 WiFi | 无线版本不含 WiFi |"
+              echo "| 📶 无线 | 无（NOWIFI 版本不含 Wi-Fi 驱动与配置） |"
             elif [ -n "$WIFI_SSID" ]; then
               echo "| 📶 WiFi 名称 | \`${WIFI_SSID}\` |"
               echo "| 🔐 WiFi 密码 | \`${WIFI_PASSWORD}\` |"
             fi
             echo ""
-            echo "## 📋 代码信息"
+            echo "## 🔖 源码版本"
             echo ""
             echo "| 项目 | 内容 |"
             echo "|------|------|"
+            echo "| 📚 上游仓库 | [${REPO_SLUG}](${REPO_URL}) |"
+            echo "| 🌿 分支 | \`${REPO_BRANCH}\` |"
+            echo "| 🔖 提交 | [\`${COMMIT_HASH}\`](${REPO_URL}/commit/${COMMIT_FULL}) |"
             echo "| 👤 作者 | ${COMMIT_AUTHOR} |"
-            echo "| 📅 时间 | ${COMMIT_DATE} |"
-            echo "| 📝 内容 | ${COMMIT_MSG} |"
-            echo "| #️⃣ Hash | \`${COMMIT_HASH}\` |"
+            echo "| 📅 提交日期 | ${COMMIT_DATE} |"
+            echo "| 📝 提交说明 | ${COMMIT_MSG} |"
             echo ""
-            echo "> 编译时间: ${{ env.BUILD_TS_HUMAN }} (北京时间)"
+            echo "> 🛠️ 编译时间：${{ env.BUILD_TS_HUMAN }}（北京时间）"
             echo ""
             emit_third_party_markdown
             echo ""
-            echo "## 📁 Release 文件命名规则"
+            echo "## 📁 产物说明"
             echo ""
-            echo "- 固件：\`<prefix>_${CONFIG}_<device>_<factory|sysupgrade>_${{ env.BUILD_TS }}.<ext>\`"
-            echo "- 校验：\`sha256sums_pretty.txt\`（对应 Release 内文件名）"
+            echo "| 文件 | 用途 |"
+            echo "|------|------|"
+            echo "| \`*_sysupgrade_*\` | 正式系统固件，\`sysupgrade\` 刷写升级 |"
+            echo "| \`*_factory_*\` | 工厂/首次刷入镜像（如目标平台生成） |"
+            echo "| \`sha256sums_pretty.txt\` | Release 内全部文件的 SHA256 校验值 |"
+            echo "| \`config.buildinfo\` / \`*.manifest\` | 本次构建配置与已安装软件包清单 |"
+            echo ""
+            echo "## ⚠️ 刷机须知"
+            echo ""
+            echo "- 仅限兆能 M2；无 Wi-Fi 版本不含无线驱动与无线配置。"
+            echo "- 刷机前确认设备型号与分区，升级前先执行 \`sysupgrade -T <image>\` 校验镜像。"
+            echo "- 请提前备份原厂分区并了解救砖方式，刷机风险自负。"
           } > release.txt
 
           echo "status=success" >> $GITHUB_OUTPUT
