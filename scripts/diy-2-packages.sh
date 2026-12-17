@@ -36,6 +36,10 @@ git_sparse_clone_pinned "$EXTRA_PACKAGES_BRANCH" "$EXTRA_PACKAGES_REPO" "$EXTRA_
 # ---- Lucky（固定 commit 稀疏克隆）----
 git_sparse_clone_pinned "$LUCKY_BRANCH" "$LUCKY_REPO" "$LUCKY_COMMIT" lucky luci-app-lucky
 
+# ---- fwota 在线升级插件（固定 commit 稀疏克隆）----
+git_sparse_clone_pinned "$FWOTA_BRANCH" "$FWOTA_REPO" "$FWOTA_COMMIT" \
+  fwota luci-app-fwota
+
 # ---- OpenClash（固定 commit 稀疏克隆）----
 git_sparse_clone_pinned "$OPENCLASH_BRANCH" "$OPENCLASH_REPO" "$OPENCLASH_COMMIT" luci-app-openclash
 

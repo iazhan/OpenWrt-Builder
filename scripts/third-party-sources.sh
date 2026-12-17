@@ -28,6 +28,10 @@ LUCKY_REPO="https://github.com/gdy666/luci-app-lucky"
 LUCKY_BRANCH="main"
 LUCKY_COMMIT="c1730565c6df4ab30d345cf73584f03f5cc7bc8f"
 
+FWOTA_REPO="https://github.com/iazhan/luci-app-fwota"
+FWOTA_BRANCH="main"
+FWOTA_COMMIT="cf67c35b5803d717f48fbd57ab63b1dea95a5818"
+
 OPENCLASH_REPO="https://github.com/vernesong/OpenClash"
 OPENCLASH_BRANCH="master"
 OPENCLASH_COMMIT="a9e5d98cd664917724dbfb0a31440e512ab45a1b"
@@ -101,6 +105,7 @@ emit_third_party_markdown() {
 - \`luci-app-aurora-config\`: [eamonxg/luci-app-aurora-config@${AURORA_CONFIG_COMMIT}](https://github.com/eamonxg/luci-app-aurora-config/commit/${AURORA_CONFIG_COMMIT})
 - \`luci-app-wolplus\`: [VIKINGYFY/packages@${EXTRA_PACKAGES_COMMIT}](https://github.com/VIKINGYFY/packages/commit/${EXTRA_PACKAGES_COMMIT})
 - \`luci-app-lucky\`: [gdy666/luci-app-lucky@${LUCKY_COMMIT}](https://github.com/gdy666/luci-app-lucky/commit/${LUCKY_COMMIT})
+- \`fwota\` / \`luci-app-fwota\`: [iazhan/luci-app-fwota@${FWOTA_COMMIT}](https://github.com/iazhan/luci-app-fwota/commit/${FWOTA_COMMIT})
 - \`luci-app-openclash\`: [vernesong/OpenClash@${OPENCLASH_COMMIT}](https://github.com/vernesong/OpenClash/commit/${OPENCLASH_COMMIT})
 - \`clash_meta\`（OpenClash Meta 内核）: [vernesong/OpenClash@${OPENCLASH_CORE_COMMIT}](https://github.com/vernesong/OpenClash/commit/${OPENCLASH_CORE_COMMIT})
 EOF
