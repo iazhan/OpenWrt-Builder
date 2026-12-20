@@ -52,7 +52,7 @@
 | DNS 与组网 | `smartdns` + `luci-app-smartdns`、`chinadns-ng`、`wireguard-tools` / `luci-proto-wireguard` | DNS 分流与 WireGuard VPN |
 | 守护与工具 | `luci-app-ttyd` + `ttyd`、`luci-app-upnp` + `miniupnpd-nftables`、`luci-app-wol` + `etherwake`、`luci-app-lucky` + `lucky`、`htop`、`ca-certificates`、`resolveip` | Web 终端、UPnP、网络唤醒、Lucky 服务与基础诊断 |
 | 第三方组件 | MaoFan（`89b5af1`）、Lucky（`c173056`）、OpenClash（`a9e5d98`）+ Meta 内核（`b39bb7f`）、`openwrt_helloworld`（`a1f228d`）、Golang（`dd47924`）、Aurora 主题 / 配置、`luci-app-wolplus` | 固定 commit 保证可复现；部分包为 fork 预留，当前配置未启用 |
-| 在线固件升级 | `luci-app-fwota` + `fwota`（固定 commit） | 通用插件，默认 `scheme=auto` 适配本仓库 Release；菜单 **系统 → 固件在线升级**，默认仅检查/下载/校验，不自动刷写 |
+| 在线固件升级 | `luci-app-wrtupdate` + `wrtupdate`（固定 commit） | 通用插件，默认 `scheme=auto` 适配本仓库 Release；菜单 **系统 → 固件在线升级**，默认仅检查/下载/校验，不自动刷写 |
 | 模板扩展 | `configs/<设备>.config` + `<设备>.cfg`、`scripts/diy-<数字>-*.sh`、`feeds.conf.default` 覆盖入口 | 可按设备 / 包清单自由扩展，无需改动 workflow |
 
 ## 两个关键构建约束
@@ -142,7 +142,7 @@
 - 提供 `validate-configs.yml` 校验配置文件与脚本命名 / 语法 / 禁用命令
 - 通过 `scripts/prepare-openwrt.sh` 动态发现并执行 `scripts/diy-*.sh`
 - 通过 `scripts/lib-feeds.sh` 按 `.config` 选择性安装 feeds 包，不使用 `feeds install -a`
-- 内置通用在线升级插件 `luci-app-fwota` / `fwota`，编译前统一生成版本号注入 `/etc/fwota-version`
+- 内置通用在线升级插件 `luci-app-wrtupdate` / `wrtupdate`，编译前统一生成版本号注入 `/etc/wrtupdate-version`
 
 ## 工作流说明
 
@@ -163,11 +163,11 @@
    2. `prepare-openwrt.sh pre-feeds`（`customize.sh`）
    3. `./scripts/feeds update -a`
    4. `prepare-openwrt.sh load-config`（复制 `configs/<设备>.config` 为 `.config`）
-   5. `prepare-openwrt.sh run-diy-scripts`（按编号执行 `diy-*.sh`，其中 `diy-6-fwota.sh` 注入 fwota 版本与默认配置）
+   5. `prepare-openwrt.sh run-diy-scripts`（按编号执行 `diy-*.sh`，其中 `diy-6-wrtupdate.sh` 注入 wrtupdate 版本与默认配置）
    6. `prepare-openwrt.sh install-feeds`（选择性安装 feed 包）
    7. `make defconfig` + 目标 / 设备 / 配置包校验 + `post-defconfig`
    8. `make download` → `make -j$(nproc)`（失败回退 `make -j1 V=s`）
-   9. 整理固件、上传 Artifacts、发布 Release（含 `sha256sums_pretty.txt` 与可选 `fwota.json`；PR 只编译不出 Release）
+   9. 整理固件、上传 Artifacts、发布 Release（含 `sha256sums_pretty.txt` 与可选 `wrtupdate.json`；PR 只编译不出 Release）
 
 ## 目录结构
 
@@ -191,7 +191,7 @@
 │  ├─ diy-3-fix_mbedtls.sh
 │  ├─ diy-4-nowifi.sh
 │  ├─ diy-5-openclash.sh
-│  ├─ diy-6-fwota.sh
+│  ├─ diy-6-wrtupdate.sh
 │  ├─ lib-builder-config.sh
 │  ├─ lib-feeds.sh
 │  ├─ lib-nowifi.sh
@@ -202,16 +202,17 @@
 └─ README.md
 ```
 
-## 在线固件升级（fwota）
+## 在线固件升级（wrtupdate）
 
-本仓库通过固定 commit 的通用插件 [`iazhan/luci-app-fwota`](https://github.com/iazhan/luci-app-fwota) 提供 **系统 → 固件在线升级** 页面（需要先把插件仓库推送到 GitHub，CI 按 `scripts/third-party-sources.sh` 中固定的 commit 稀疏克隆 `fwota` 与 `luci-app-fwota` 到 `package/`）。
+本仓库通过固定 commit 的通用插件 [`iazhan/luci-app-wrtupdate`](https://github.com/iazhan/luci-app-wrtupdate) 提供 **系统 → 固件在线升级** 页面（需要先把插件仓库推送到 GitHub，CI 按 `scripts/third-party-sources.sh` 中固定的 commit 稀疏克隆 `wrtupdate` 与 `luci-app-wrtupdate` 到 `package/`）。
 
-- `scripts/diy-6-fwota.sh` 只写入 OpenWrt 树的 `files/` 覆盖层：
-  - `/etc/fwota-version`：编译前统一生成的 `BUILD_VERSION`（北京时间 `YYYYMMDDHHMMSS`）
-  - `/etc/config/fwota`：`scheme=auto`、`repo=iazhan/OpenWrt-Builder`、`device=zn_m2`、`config_name=ZN_M2-NOWiFi`、`auto_check=1`、`auto_download=0`、`auto_apply=0`
-- 统一版本来源：同一次 `BUILD_VERSION` 用于 `/etc/fwota-version`、Release tag（`ZN_M2-NOWiFi-YYYY.MM.DD-HH-MM`）与资产时间戳（`YYYYMMDD_HHMMSS`），避免固件内版本与 Release/资产名不一致。
-- Release 保留 `sha256sums_pretty.txt`，并额外生成可选 `fwota.json`（指向正式 `sysupgrade` 资产；清单缺失时插件自动回退 filename 方案）。插件默认按资产扩展名匹配实际固件（`.bin` 以及 `.itb` / `.img` / `.img.gz` / `.tar.gz` 等常见格式），不写死单一扩展名。
+- `scripts/diy-6-wrtupdate.sh` 只写入 OpenWrt 树的 `files/` 覆盖层：
+  - `/etc/wrtupdate-version`：编译前统一生成的 `BUILD_VERSION`（北京时间 `YYYYMMDDHHMMSS`）
+  - `/etc/config/wrtupdate`：`scheme=auto`、`repo=iazhan/OpenWrt-Builder`、`device=zn_m2`、`config_name=ZN_M2-NOWiFi`、`auto_check=1`、`auto_download=0`、`auto_apply=0`
+- 统一版本来源：同一次 `BUILD_VERSION` 用于 `/etc/wrtupdate-version`、Release tag（`ZN_M2-NOWiFi-YYYY.MM.DD-HH-MM`）与资产时间戳（`YYYYMMDD_HHMMSS`），避免固件内版本与 Release/资产名不一致。
+- Release 保留 `sha256sums_pretty.txt`，并额外生成可选 `wrtupdate.json`（指向正式 `sysupgrade` 资产；清单缺失时插件自动回退 filename 方案）。插件默认按资产扩展名匹配实际固件（`.bin` 以及 `.itb` / `.img` / `.img.gz` / `.tar.gz` 等常见格式），不写死单一扩展名。
 - 默认 `auto_apply=0`：自动检查只更新页面状态；即使显式开启 `auto_apply` 也必须通过设备匹配、SHA-256 校验与 `sysupgrade -T`，且不会自动降级。插件不修改 `/lib/upgrade/keep.d/*`，也不假设固定分区布局。
+- 页面提供 10 列响应式布局、下载/升级进度与倒计时、操作期间按钮锁定与失败恢复、记住上次固件名与多关键词模糊搜索、系统备份下载（`sysupgrade --create-backup`）、中英文切换以及逐项配置说明。
 
 详细配置、manifest 格式与故障排查见插件仓库 `README.md`。
 
