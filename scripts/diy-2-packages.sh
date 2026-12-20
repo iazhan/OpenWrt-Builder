@@ -46,6 +46,24 @@ git_sparse_clone_pinned "$OPENCLASH_BRANCH" "$OPENCLASH_REPO" "$OPENCLASH_COMMIT
 # ---- 重新生成被替换/新增目录的 feeds 索引 ----
 # 不执行 feeds install -a：包安装由 prepare-openwrt.sh install-feeds
 # 按 .config 选择性完成；这里只需让 luci/packages 索引识别替换后的目录。
+# 注意：feeds update -i 在 .config 存在时会调用 refresh_config 执行
+# make defconfig，而此刻 feed 包尚未安装，会提前改写/丢失 .config 中的
+# 包选择。临时移走 .config 让 refresh_config 跳过，结束后原样恢复。
+preserve_config=""
+restore_config() {
+  if [ -n "${preserve_config}" ] && [ -f "${preserve_config}" ]; then
+    mv -f "${preserve_config}" .config
+  fi
+}
+if [ -f .config ]; then
+  preserve_config=".config.wrtupdate-preserve"
+  mv -f .config "${preserve_config}"
+  trap restore_config EXIT
+fi
 ./scripts/feeds update -i luci packages
+if [ -n "${preserve_config}" ] && [ -f "${preserve_config}" ]; then
+  mv -f "${preserve_config}" .config
+  trap - EXIT
+fi
 
 echo "✅ diy-2-packages.sh 执行完毕"
