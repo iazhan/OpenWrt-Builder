@@ -30,7 +30,7 @@ LUCKY_COMMIT="c1730565c6df4ab30d345cf73584f03f5cc7bc8f"
 
 WRTUPDATE_REPO="https://github.com/iazhan/luci-app-wrtupdate"
 WRTUPDATE_BRANCH="main"
-WRTUPDATE_COMMIT="f5b80eff5ee6bef6475847654589e79ee012e064"
+WRTUPDATE_COMMIT="098ac96b42601e56c26e0327fd611fceac03e608"
 
 OPENCLASH_REPO="https://github.com/vernesong/OpenClash"
 OPENCLASH_BRANCH="master"
