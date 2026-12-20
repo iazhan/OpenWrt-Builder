@@ -41,10 +41,15 @@ install_selected_feeds() {
 
   local -a local_dirs=()
   local -A local_set=()
-  while IFS= read -r -d '' d; do
+  # 只把包含 package Makefile 的目录视为本地包；不能按任意子目录名判断，
+  # 否则 package/helloworld/luci-app-*/root/usr/share/luci 之类目录会让
+  # feeds 中的同名包（如 luci）被误跳过。
+  while IFS= read -r -d '' mf; do
+    grep -qE 'rules\.mk|BuildPackage|KernelPackage' "$mf" 2>/dev/null || continue
+    local d="${mf%/Makefile}"
     local_set["${d##*/}"]=1
     local_dirs+=("${d##*/}")
-  done < <(find "${openwrt_dir}/package" -path "${openwrt_dir}/package/feeds" -prune -o -type d -print0 2>/dev/null)
+  done < <(find "${openwrt_dir}/package" -path "${openwrt_dir}/package/feeds" -prune -o -type f -name Makefile -print0 2>/dev/null)
 
   local -a pkgs=() skipped=()
   local pkg
