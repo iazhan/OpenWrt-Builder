@@ -141,7 +141,7 @@ append_config_once "# CONFIG_RUBY_ENABLE_YJIT is not set"
 #   echo "CONFIG_NSS_FIRMWARE_VERSION_12_5=y" >> .config
 # fi
 
-# ---- 替换 apk 软件源为南京大学镜像，并删除不存在的 nss_packages 源（首次启动时执行）----
+# ---- 替换 apk 软件源为南京大学镜像，并删除不存在的 nss_packages / video 源（首次启动时执行）----
 mkdir -p files/etc/uci-defaults
 cat > files/etc/uci-defaults/99-fix-apk-mirrors << 'SCRIPT'
 #!/bin/sh
@@ -153,6 +153,9 @@ if [ -f "$DISTFEEDS" ]; then
       -e 's,https://mirrors.cernet.edu.cn/immortalwrt,https://mirror.nju.edu.cn/immortalwrt,g' \
       "$DISTFEEDS"
     sed -i '/nss_packages/d' "$DISTFEEDS"
+    # ImmortalWrt 25.12-SNAPSHOT 已不再发布 video feed（上游和镜像都 404），
+    # 留着只会让 apk update 报 "unexpected end of file" 并返回非 0
+    sed -i '/\/video\/packages.adb/d' "$DISTFEEDS"
 fi
 exit 0
 SCRIPT
