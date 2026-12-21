@@ -208,7 +208,8 @@
 
 - `scripts/diy-6-wrtupdate.sh` 只写入 OpenWrt 树的 `files/` 覆盖层：
   - `/etc/wrtupdate-version`：编译前统一生成的 `BUILD_VERSION`（北京时间 `YYYYMMDDHHMMSS`）
-  - `/etc/config/wrtupdate`：`scheme=auto`、`repo=iazhan/OpenWrt-Builder`、`device=zn_m2`、`config_name=ZN_M2-NOWiFi`、`auto_check=1`、`auto_download=0`、`auto_apply=0`
+  - `/etc/config/wrtupdate`：默认 `scheme=auto`、`repo=iazhan/OpenWrt-Builder`、`device=zn_m2`、`config_name=ZN_M2-NOWiFi`、`mirror_mode=auto`、`auto_check=1`、`auto_download=0`、`auto_apply=0`
+- 编译期预配置：可编辑 `configs/ZN_M2-NOWiFi.wrtupdate.conf`（或通过环境变量 `WRTUPDATE_*` 覆盖，优先级：环境变量 > 配置文件 > 脚本默认值）预置仓库地址、设备标识、配置名称、镜像模式、自动检查等；`diy-6-wrtupdate.sh` 会校验后写入 `/etc/config/wrtupdate`，用户仍可在页面“升级设置”修改
 - 统一版本来源：同一次 `BUILD_VERSION` 用于 `/etc/wrtupdate-version`、Release tag（`ZN_M2-NOWiFi-YYYY.MM.DD-HH-MM`）与资产时间戳（`YYYYMMDD_HHMMSS`），避免固件内版本与 Release/资产名不一致。
 - Release 保留 `sha256sums_pretty.txt`，并额外生成可选 `wrtupdate.json`（指向正式 `sysupgrade` 资产；清单缺失时插件自动回退 filename 方案）。插件默认按资产扩展名匹配实际固件（`.bin` 以及 `.itb` / `.img` / `.img.gz` / `.tar.gz` 等常见格式），不写死单一扩展名。
 - 默认 `auto_apply=0`：自动检查只更新页面状态；即使显式开启 `auto_apply` 也必须通过设备匹配、SHA-256 校验与 `sysupgrade -T`，且不会自动降级。插件不修改 `/lib/upgrade/keep.d/*`，也不假设固定分区布局。
