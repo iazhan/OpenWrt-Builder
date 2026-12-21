@@ -15,6 +15,7 @@ rm -rf feeds/luci/applications/luci-app-argon-config
 rm -rf feeds/luci/themes/luci-theme-argon
 rm -rf feeds/luci/themes/luci-theme-aurora
 rm -rf package/lucky package/luci-app-lucky package/luci-app-openclash
+rm -rf package/nikki package/luci-app-nikki package/mihomo-meta
 
 # ---- sing-box 及相关包（固定 openwrt_helloworld 版本）----
 rm -rf feeds/packages/net/{xray-core,v2ray-core,v2ray-geodata,sing-box}
@@ -40,8 +41,10 @@ git_sparse_clone_pinned "$LUCKY_BRANCH" "$LUCKY_REPO" "$LUCKY_COMMIT" lucky luci
 git_sparse_clone_pinned "$WRTUPDATE_BRANCH" "$WRTUPDATE_REPO" "$WRTUPDATE_COMMIT" \
   wrtupdate luci-app-wrtupdate
 
-# ---- OpenClash（固定 commit 稀疏克隆）----
-git_sparse_clone_pinned "$OPENCLASH_BRANCH" "$OPENCLASH_REPO" "$OPENCLASH_COMMIT" luci-app-openclash
+# ---- Nikki（mihomo 透明代理，固定 commit 稀疏克隆）----
+# luci-app-nikki/po 会自动生成 luci-i18n-nikki-zh-cn；mihomo-meta 从源码编译内核。
+git_sparse_clone_pinned "$NIKKI_BRANCH" "$NIKKI_REPO" "$NIKKI_COMMIT" \
+  nikki luci-app-nikki mihomo-meta
 
 # ---- 重新生成被替换/新增目录的 feeds 索引 ----
 # 不执行 feeds install -a：包安装由 prepare-openwrt.sh install-feeds

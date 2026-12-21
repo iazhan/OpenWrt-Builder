@@ -12,7 +12,7 @@
 #   Makefile 的 DEPENDS 递归补齐依赖，未在 feeds 中的包只告警。
 #
 # 注意：
-#   - 本地 `package/<name>` 已提供同名包（如固定 commit 的 OpenClash、
+#   - 本地 `package/<name>` 已提供同名包（如固定 commit 的 Nikki、
 #     Lucky、MaoFan）时不再从 feed 安装同名包，避免重复包定义。
 #   - .config 行尾可能带中文注释，解析时允许 `=` 后跟空白或 #。
 # ============================================================

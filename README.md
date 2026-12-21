@@ -39,19 +39,19 @@
 
 ## 定位与内置清单
 
-定位：**兆能 M2（IPQ6018 / 512MB）无 Wi-Fi 版主路由固件**，基于 LibWrt 25.12-nss（ImmortalWrt 25.12 + Linux 6.12）与 NSS 硬件加速；当前仓库只维护并发布这一个设备变体。
+定位：**兆能 M2（IPQ6018 / 1GB）无 Wi-Fi 版主路由固件**，基于 LibWrt 25.12-nss（ImmortalWrt 25.12 + Linux 6.12）与 NSS 硬件加速；当前仓库只维护并发布这一个设备变体。
 
 | 分类 | 已内置组件 | 说明 |
 | --- | --- | --- |
 | 底层优化 | Linux 6.12、`-O3 -pipe -march=armv8-a+crypto+crc -mcpu=cortex-a53+crypto+crc -mtune=cortex-a53`、`CONFIG_CCACHE=y` | 针对 IPQ6018 Cortex-A53 与加密扩展优化，构建启用 ccache |
 | 平台与加速 | NSS 固件 `12.5`、`kmod-qca-nss-drv-{igs,map-t,pppoe,pptp,qdisc}`、`kmod-qca-mcs`、`kmod-qca-nss-macsec`、`kmod-nft-offload` | IPQ60xx NSS 硬件转发与 NAT / PPPoE / PPTP 卸载、FullCone / Flow Offload |
-| 内存与性能 | `zram-swap`、`kmod-lib-lz4`、`SKB Recycler`、`CoreMark`（多线程 / O3） | 512MB 内存优化、zram、收包内存回收与性能测试 |
+| 内存与性能 | `zram-swap`、`kmod-lib-lz4`、`SKB Recycler`、`CoreMark`（多线程 / O3） | 1GB 内存优化、zram、收包内存回收与性能测试 |
 | 纯无 Wi-Fi（NOWIFI） | `NOWIFI=true`、`lib-nowifi.sh`、`diy-4-nowifi.sh`、`post-defconfig` | defconfig 前后两阶段按目录剔除无线驱动 / 固件 / 配置服务，保留 `iwinfo` / `rpcd-mod-iwinfo` 供 LuCI 依赖 |
 | 界面与主题 | `luci`、`luci-compat`、`luci-theme-maofan`（固定 commit）、`luci-app-maofan` / `maofan-data` / `maofan-stun`、`luci-theme-bootstrap`、`default-settings` / `default-settings-chn`、中文语言包 | 默认 MaoFan 主题，首次启动自动激活；中文界面与 LuCI 状态页构建署名 |
-| 透明代理 | `luci-app-openclash`（固定 commit）、Meta 内核 `clash_meta` 打包进镜像 | OpenClash 开箱可用（内核下载失败仅告警）；`sing-box` / HomeProxy 暂未启用 |
+| 透明代理 | `luci-app-nikki`（固定 commit）+ `nikki` + `mihomo-meta` 内核（源码编译，随镜像打包） | Nikki 开箱可用（mihomo Meta 内核随固件提供，无需路由器联网下载）；`sing-box` / HomeProxy / OpenClash 未启用 |
 | DNS 与组网 | `smartdns` + `luci-app-smartdns`、`chinadns-ng`、`wireguard-tools` / `luci-proto-wireguard` | DNS 分流与 WireGuard VPN |
 | 守护与工具 | `luci-app-ttyd` + `ttyd`、`luci-app-upnp` + `miniupnpd-nftables`、`luci-app-wol` + `etherwake`、`luci-app-lucky` + `lucky`、`htop`、`ca-certificates`、`resolveip` | Web 终端、UPnP、网络唤醒、Lucky 服务与基础诊断 |
-| 第三方组件 | MaoFan（`89b5af1`）、Lucky（`c173056`）、OpenClash（`a9e5d98`）+ Meta 内核（`b39bb7f`）、`openwrt_helloworld`（`a1f228d`）、Golang（`dd47924`）、Aurora 主题 / 配置、`luci-app-wolplus` | 固定 commit 保证可复现；部分包为 fork 预留，当前配置未启用 |
+| 第三方组件 | MaoFan、Lucky、Nikki（含 `luci-app-nikki` / `nikki` / `mihomo-meta`）、`openwrt_helloworld`、Golang、Aurora 主题 / 配置、`luci-app-wolplus` | 仓库地址、分支与固定 commit 统一维护在 `scripts/third-party-sources.sh`；固定 commit 保证可复现，支持自动升级 PR |
 | 在线固件升级 | `luci-app-wrtupdate` + `wrtupdate`（固定 commit） | 通用插件，默认 `scheme=auto` 适配本仓库 Release；菜单 **系统 → 固件在线升级**，默认仅检查/下载/校验，不自动刷写 |
 | 模板扩展 | `configs/<设备>.config` + `<设备>.cfg`、`scripts/diy-<数字>-*.sh`、`feeds.conf.default` 覆盖入口 | 可按设备 / 包清单自由扩展，无需改动 workflow |
 
@@ -69,7 +69,7 @@
 - `diy-2-packages.sh` 用 `feeds update -i luci packages` 重建被替换 / 新增 feed 目录的索引，不再整包 `feeds update -a` / `install -a`
 - NOWIFI：按目录整体关闭无线栈子包（避免只关 `kmod-ath11k` 后 `qmi_helpers.ko` 缺失），同时保留 `iwinfo` / `rpcd-mod-iwinfo`
 - `mbedtls` 在 GCC14 + musl fortify 下的 `memset` 内联失败（`diy-3-fix_mbedtls.sh`，文件不存在时告警跳过）
-- OpenClash Meta 内核构建时直接打入镜像（`diy-5-openclash.sh`，校验 sha256，下载失败仅告警）
+- 透明代理使用 Nikki：`diy-2-packages.sh` 按固定 commit 稀疏克隆 `nikki` / `luci-app-nikki` / `mihomo-meta`，mihomo Meta 内核随镜像编译打包（不再打包 OpenClash 内核）
 - defconfig 后会校验配置文件中选中的包是否全部保留（两个构建 workflow 均内置检查）
 
 ## 上游支持设备清单
@@ -140,6 +140,7 @@
 - 构建成功后自动上传 Artifact 与 Release
 - 构建失败后自动上传失败日志
 - 提供 `validate-configs.yml` 校验配置文件与脚本命名 / 语法 / 禁用命令
+- 第三方组件固定 commit 支持定时检查上游并创建自动升级 PR（需配置 PAT、auto-merge 与分支保护）
 - 通过 `scripts/prepare-openwrt.sh` 动态发现并执行 `scripts/diy-*.sh`
 - 通过 `scripts/lib-feeds.sh` 按 `.config` 选择性安装 feeds 包，不使用 `feeds install -a`
 - 内置通用在线升级插件 `luci-app-wrtupdate` / `wrtupdate`，编译前统一生成版本号注入 `/etc/wrtupdate-version`
@@ -153,6 +154,17 @@
 | 上游更新检查 | `.github/workflows/check-update.yml` | 检查 `LiBwrt/LibWrt` 是否有新提交 |
 | 定时触发 | `.github/workflows/schedule-build.yml` | 配合仓库变量按计划触发构建 |
 | 配置校验 | `.github/workflows/validate-configs.yml` | 校验 `.config`、`.cfg`、脚本命名 / 语法与禁用命令 |
+| 第三方组件升级 | `.github/workflows/update-third-party.yml` | 定时检查 `scripts/third-party-sources.sh` 对应上游分支，有更新时创建 PR 并启用 auto-merge |
+| 合并后触发编译 | `.github/workflows/trigger-build-after-merge.yml` | `auto/third-party-*` PR 合并后显式触发 `build-openwrt.yml` |
+
+### 第三方组件自动升级配置
+
+`update-third-party.yml` 启动 auto-merge 前需要仓库完成以下设置：
+
+1. 在 **Settings → Secrets and variables → Actions** 新增 Secret：`THIRD_PARTY_UPDATE_TOKEN`。使用 Fine-grained PAT，至少授予本仓库 **Contents** 与 **Pull requests** 的读写权限。
+2. 在 **Settings → General** 勾选 **Allow auto-merge**。
+3. 为 `main` 配置分支保护规则，要求 `validate-configs` 与 PR 编译检查通过后再合并；未配置 required checks 时 auto-merge 会不等校验直接合并。
+4. auto-merge 合并后由 `trigger-build-after-merge.yml` 通过 `workflow_dispatch` 显式触发 `build-openwrt.yml`，不依赖 `GITHUB_TOKEN` 产生的 push 事件。
 
 ## 编译流程（GitHub Actions）
 
@@ -178,6 +190,8 @@
 │  ├─ manual-build.yml
 │  ├─ check-update.yml
 │  ├─ schedule-build.yml
+│  ├─ trigger-build-after-merge.yml
+│  ├─ update-third-party.yml
 │  └─ validate-configs.yml
 ├─ configs/
 │  ├─ default.config
@@ -190,7 +204,6 @@
 │  ├─ diy-2-packages.sh
 │  ├─ diy-3-fix_mbedtls.sh
 │  ├─ diy-4-nowifi.sh
-│  ├─ diy-5-openclash.sh
 │  ├─ diy-6-wrtupdate.sh
 │  ├─ lib-builder-config.sh
 │  ├─ lib-feeds.sh
