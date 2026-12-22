@@ -149,7 +149,7 @@
 
 | 工作流 | 文件 | 作用 |
 | --- | --- | --- |
-| 自动编译 | `.github/workflows/build-openwrt.yml` | 代码变更后自动构建，支持矩阵遍历 `configs/*.config` |
+| 自动编译 | `.github/workflows/build-openwrt.yml` | 代码变更后自动构建，支持矩阵遍历 `configs/*.config`；PR 只编译不出 Release |
 | 手动编译 | `.github/workflows/manual-build.yml` | 在 Actions 页面手动指定配置名称进行构建 |
 | 上游更新检查 | `.github/workflows/check-update.yml` | 检查 `LiBwrt/LibWrt` 是否有新提交 |
 | 定时触发 | `.github/workflows/schedule-build.yml` | 配合仓库变量按计划触发构建 |
@@ -166,9 +166,23 @@
 3. 为 `main` 配置分支保护规则，要求 `validate-configs` 与 PR 编译检查通过后再合并；未配置 required checks 时 auto-merge 会不等校验直接合并。
 4. auto-merge 合并后由 `trigger-build-after-merge.yml` 通过 `workflow_dispatch` 显式触发 `build-openwrt.yml`，不依赖 `GITHUB_TOKEN` 产生的 push 事件。
 
+### 分支保护与 PR 流程
+
+`main` 分支受 Ruleset 保护，必须通过以下两个 required checks 才能合并：
+
+- `validate`（`Validate Configs & Scripts`）
+- `编译 ZN_M2-NOWiFi`（`Build OpenWrt` 中的实际编译任务）
+
+注意：
+
+- **不能直接 push 到 `main`**：Bypass list 为空时，直接推送会被 GitHub 拒绝（`GH013: required status checks are expected`），管理员也一样；这是预期行为。
+- 正确流程：从 `main` 新建分支 → 提交并 push 分支 → 开 PR → 等待 `validate` 与 PR 编译通过 → 合并。PR 上的 `build-openwrt.yml` 只编译校验，不会发布 Release；合并到 `main` 后才走正常构建/发布流程。
+- 合并后如果 push 事件没有触发编译（例如使用 `GITHUB_TOKEN` 合并），或走的是 `auto/third-party-*` 自动升级 PR，则通过 `trigger-build-after-merge.yml` 或手动执行 `gh workflow run build-openwrt.yml --ref main` 显式触发。
+- 只有管理员在 Ruleset 的 **Bypass list** 中显式加入账号或角色后，才允许绕过检查直接推送 `main`；修改或弱化 Ruleset 需要先确认。
+
 ## 编译流程（GitHub Actions）
 
-1. 推送到 `main`，或在 Actions 页面手动触发 `Build OpenWrt` / `手动触发编译`（也可由上游更新检查或定时任务触发）。
+1. 合并 PR 到 `main`（或在管理员配置了 Ruleset bypass 后直接推送 `main`），或在 Actions 页面手动触发 `Build OpenWrt` / `手动触发编译`（也可由上游更新检查或定时任务触发）。
 2. 工作流依次执行：
    0. 生成统一构建版本号（`BUILD_VERSION` / `BUILD_TS` / `RELEASE_TAG`）
    1. 克隆 `LiBwrt/LibWrt`

@@ -15,6 +15,14 @@ Keep new device support in matching `configs/<name>.config` and `configs/<name>.
 2. **Never use `./scripts/feeds install -a`.** It links every package from all feeds and can pull unrelated packages / Kconfig recursive-dependency issues into `defconfig`. Use `prepare-openwrt.sh install-feeds` (`scripts/lib-feeds.sh`), which installs only packages selected in `.config`; feed dependencies are resolved recursively by `scripts/feeds install`.
 3. **Keep `diy-2-packages.sh` re-indexing local feed replacements** with `./scripts/feeds update -i luci packages` instead of full `feeds update -a` / `install -a`.
 
+## Branch Protection & PR Workflow
+`main` is protected by a GitHub Ruleset that requires two status checks: `validate` and `编译 ZN_M2-NOWiFi`. The Bypass list is intentionally empty, so **direct pushes to `main` are rejected** (even for admins) with `GH013: 2 of 2 required status checks are expected` until the checks run.
+
+- Make changes on a feature/fix branch, push that branch, and open a PR against `main`.
+- Let `validate-configs.yml` and the PR compile in `build-openwrt.yml` pass before merging. PR builds compile the firmware but do not publish a Release.
+- Merging the PR to `main` triggers the normal build/release workflow; if the push event is suppressed (e.g. a merge performed with `GITHUB_TOKEN`) or the PR head matches `auto/third-party-*`, explicitly trigger `build-openwrt.yml` (`workflow_dispatch` / `gh workflow run build-openwrt.yml --ref main`) instead of relying on the push event.
+- Direct `main` pushes are only possible after an admin explicitly adds a bypass actor/role to the Ruleset. Do not weaken or bypass the Ruleset unless the user intentionally asks for it.
+
 ## Build, Test, and Development Commands
 This repo is driven primarily through GitHub Actions. Local checks are lightweight:
 
