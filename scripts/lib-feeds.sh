@@ -42,8 +42,7 @@ install_selected_feeds() {
   local -a local_dirs=()
   local -A local_set=()
   # 只把包含 package Makefile 的目录视为本地包；不能按任意子目录名判断，
-  # 否则 package/helloworld/luci-app-*/root/usr/share/luci 之类目录会让
-  # feeds 中的同名包（如 luci）被误跳过。
+  # 否则 package/*/root/usr/share/luci 之类目录会让 feeds 中的同名包（如 luci）被误跳过。
   while IFS= read -r -d '' mf; do
     grep -qE 'rules\.mk|BuildPackage|KernelPackage' "$mf" 2>/dev/null || continue
     local d="${mf%/Makefile}"

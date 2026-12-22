@@ -1,9 +1,5 @@
 #!/bin/bash
 
-OPENWRT_HELLOWORLD_REPO="https://github.com/sbwml/openwrt_helloworld"
-OPENWRT_HELLOWORLD_BRANCH="v5"
-OPENWRT_HELLOWORLD_COMMIT="a1f228d0be5c6f7021d092e86f67626482120e1c"
-
 GOLANG_REPO="https://github.com/sbwml/packages_lang_golang"
 GOLANG_BRANCH="26.x"
 GOLANG_COMMIT="dd4792423c1e93788fe25415ba04398f9c34e298"
@@ -88,7 +84,6 @@ emit_third_party_markdown() {
 
 第三方依赖固定版本：
 
-- \`openwrt_helloworld\`: [sbwml/openwrt_helloworld@${OPENWRT_HELLOWORLD_COMMIT}](https://github.com/sbwml/openwrt_helloworld/commit/${OPENWRT_HELLOWORLD_COMMIT})
 - \`packages_lang_golang\`: [sbwml/packages_lang_golang@${GOLANG_COMMIT}](https://github.com/sbwml/packages_lang_golang/commit/${GOLANG_COMMIT})
 - \`luci-theme-maofan\`: [huladabang/luci-theme-maofan@${MAOFAN_COMMIT}](https://github.com/huladabang/luci-theme-maofan/commit/${MAOFAN_COMMIT})
 - \`luci-app-maofan\`: [huladabang/luci-theme-maofan@${MAOFAN_COMMIT}](https://github.com/huladabang/luci-theme-maofan/commit/${MAOFAN_COMMIT})

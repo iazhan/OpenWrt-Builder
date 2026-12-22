@@ -17,10 +17,6 @@ rm -rf feeds/luci/themes/luci-theme-aurora
 rm -rf package/lucky package/luci-app-lucky package/luci-app-openclash
 rm -rf package/nikki package/luci-app-nikki package/mihomo-meta
 
-# ---- sing-box 及相关包（固定 openwrt_helloworld 版本）----
-rm -rf feeds/packages/net/{xray-core,v2ray-core,v2ray-geodata,sing-box}
-clone_pinned_repo "$OPENWRT_HELLOWORLD_REPO" "$OPENWRT_HELLOWORLD_BRANCH" "$OPENWRT_HELLOWORLD_COMMIT" package/helloworld
-
 # ---- 固定 golang 工具链版本 ----
 rm -rf feeds/packages/lang/golang
 clone_pinned_repo "$GOLANG_REPO" "$GOLANG_BRANCH" "$GOLANG_COMMIT" feeds/packages/lang/golang
@@ -45,6 +41,11 @@ git_sparse_clone_pinned "$WRTUPDATE_BRANCH" "$WRTUPDATE_REPO" "$WRTUPDATE_COMMIT
 # luci-app-nikki/po 会自动生成 luci-i18n-nikki-zh-cn；mihomo-meta 从源码编译内核。
 git_sparse_clone_pinned "$NIKKI_BRANCH" "$NIKKI_REPO" "$NIKKI_COMMIT" \
   nikki luci-app-nikki mihomo-meta
+# 默认 GeoIP/GeoSite 下载走 jsDelivr 镜像，避免首次启动直连 GitHub 超时（国内网络）
+if ! grep -q "geosite_url" package/nikki/files/nikki.conf; then
+  GEOX_BASE="https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release"
+  sed -i "s|^\(.*option 'dns_listen' '[^']*'\)\$|\1\n  option 'geosite_url' '${GEOX_BASE}/geosite.dat'\n  option 'geoip_mmdb_url' '${GEOX_BASE}/country.mmdb'\n  option 'geoip_dat_url' '${GEOX_BASE}/geoip.metadb'\n  option 'geoip_asn_url' '${GEOX_BASE}/GeoLite2-ASN.mmdb'|" package/nikki/files/nikki.conf
+fi
 
 # ---- 重新生成被替换/新增目录的 feeds 索引 ----
 # 不执行 feeds install -a：包安装由 prepare-openwrt.sh install-feeds

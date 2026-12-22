@@ -49,9 +49,9 @@
 | 纯无 Wi-Fi（NOWIFI） | `NOWIFI=true`、`lib-nowifi.sh`、`diy-4-nowifi.sh`、`post-defconfig` | defconfig 前后两阶段按目录剔除无线驱动 / 固件 / 配置服务，保留 `iwinfo` / `rpcd-mod-iwinfo` 供 LuCI 依赖 |
 | 界面与主题 | `luci`、`luci-compat`、`luci-theme-maofan`（固定 commit）、`luci-app-maofan` / `maofan-data` / `maofan-stun`、`luci-theme-bootstrap`、`default-settings` / `default-settings-chn`、中文语言包 | 默认 MaoFan 主题，首次启动自动激活；中文界面与 LuCI 状态页构建署名 |
 | 透明代理 | `luci-app-nikki`（固定 commit）+ `nikki` + `mihomo-meta` 内核（源码编译，随镜像打包） | Nikki 开箱可用（mihomo Meta 内核随固件提供，无需路由器联网下载）；`sing-box` / HomeProxy / OpenClash 未启用 |
-| DNS 与组网 | `smartdns` + `luci-app-smartdns`、`chinadns-ng`、`wireguard-tools` / `luci-proto-wireguard` | DNS 分流与 WireGuard VPN |
+| DNS 与组网 | `wireguard-tools` / `luci-proto-wireguard`（DNS 由 Nikki 接管） | WireGuard VPN |
 | 守护与工具 | `luci-app-ttyd` + `ttyd`、`luci-app-upnp` + `miniupnpd-nftables`、`luci-app-wol` + `etherwake`、`luci-app-lucky` + `lucky`、`htop`、`ca-certificates`、`resolveip` | Web 终端、UPnP、网络唤醒、Lucky 服务与基础诊断 |
-| 第三方组件 | MaoFan、Lucky、Nikki（含 `luci-app-nikki` / `nikki` / `mihomo-meta`）、`openwrt_helloworld`、Golang、Aurora 主题 / 配置、`luci-app-wolplus` | 仓库地址、分支与固定 commit 统一维护在 `scripts/third-party-sources.sh`；固定 commit 保证可复现，支持自动升级 PR |
+| 第三方组件 | MaoFan、Lucky、Nikki（含 `luci-app-nikki` / `nikki` / `mihomo-meta`）、Golang、Aurora 主题 / 配置、`luci-app-wolplus` | 仓库地址、分支与固定 commit 统一维护在 `scripts/third-party-sources.sh`；固定 commit 保证可复现，支持自动升级 PR |
 | 在线固件升级 | `luci-app-wrtupdate` + `wrtupdate`（固定 commit） | 通用插件，默认 `scheme=auto` 适配本仓库 Release；菜单 **系统 → 固件在线升级**，默认仅检查/下载/校验，不自动刷写 |
 | 模板扩展 | `configs/<设备>.config` + `<设备>.cfg`、`scripts/diy-<数字>-*.sh`、`feeds.conf.default` 覆盖入口 | 可按设备 / 包清单自由扩展，无需改动 workflow |
 
@@ -149,7 +149,7 @@
 
 | 工作流 | 文件 | 作用 |
 | --- | --- | --- |
-| 自动编译 | `.github/workflows/build-openwrt.yml` | 代码变更后自动构建，支持矩阵遍历 `configs/*.config` |
+| 自动编译 | `.github/workflows/build-openwrt.yml` | 代码变更后自动构建，支持矩阵遍历 `configs/*.config`；PR 只编译不出 Release |
 | 手动编译 | `.github/workflows/manual-build.yml` | 在 Actions 页面手动指定配置名称进行构建 |
 | 上游更新检查 | `.github/workflows/check-update.yml` | 检查 `LiBwrt/LibWrt` 是否有新提交 |
 | 定时触发 | `.github/workflows/schedule-build.yml` | 配合仓库变量按计划触发构建 |
@@ -166,9 +166,23 @@
 3. 为 `main` 配置分支保护规则，要求 `validate-configs` 与 PR 编译检查通过后再合并；未配置 required checks 时 auto-merge 会不等校验直接合并。
 4. auto-merge 合并后由 `trigger-build-after-merge.yml` 通过 `workflow_dispatch` 显式触发 `build-openwrt.yml`，不依赖 `GITHUB_TOKEN` 产生的 push 事件。
 
+### 分支保护与 PR 流程
+
+`main` 分支受 Ruleset 保护，必须通过以下两个 required checks 才能合并：
+
+- `validate`（`Validate Configs & Scripts`）
+- `编译 ZN_M2-NOWiFi`（`Build OpenWrt` 中的实际编译任务）
+
+注意：
+
+- **不能直接 push 到 `main`**：Bypass list 为空时，直接推送会被 GitHub 拒绝（`GH013: required status checks are expected`），管理员也一样；这是预期行为。
+- 正确流程：从 `main` 新建分支 → 提交并 push 分支 → 开 PR → 等待 `validate` 与 PR 编译通过 → 合并。PR 上的 `build-openwrt.yml` 只编译校验，不会发布 Release；合并到 `main` 后才走正常构建/发布流程。
+- 合并后如果 push 事件没有触发编译（例如使用 `GITHUB_TOKEN` 合并），或走的是 `auto/third-party-*` 自动升级 PR，则通过 `trigger-build-after-merge.yml` 或手动执行 `gh workflow run build-openwrt.yml --ref main` 显式触发。
+- 只有管理员在 Ruleset 的 **Bypass list** 中显式加入账号或角色后，才允许绕过检查直接推送 `main`；修改或弱化 Ruleset 需要先确认。
+
 ## 编译流程（GitHub Actions）
 
-1. 推送到 `main`，或在 Actions 页面手动触发 `Build OpenWrt` / `手动触发编译`（也可由上游更新检查或定时任务触发）。
+1. 合并 PR 到 `main`（或在管理员配置了 Ruleset bypass 后直接推送 `main`），或在 Actions 页面手动触发 `Build OpenWrt` / `手动触发编译`（也可由上游更新检查或定时任务触发）。
 2. 工作流依次执行：
    0. 生成统一构建版本号（`BUILD_VERSION` / `BUILD_TS` / `RELEASE_TAG`）
    1. 克隆 `LiBwrt/LibWrt`
