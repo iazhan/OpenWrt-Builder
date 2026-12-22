@@ -17,13 +17,6 @@ rm -rf feeds/luci/themes/luci-theme-aurora
 rm -rf package/lucky package/luci-app-lucky package/luci-app-openclash
 rm -rf package/nikki package/luci-app-nikki package/mihomo-meta
 
-# ---- sing-box 及相关包（固定 openwrt_helloworld 版本）----
-rm -rf feeds/packages/net/{xray-core,v2ray-core,v2ray-geodata,sing-box}
-clone_pinned_repo "$OPENWRT_HELLOWORLD_REPO" "$OPENWRT_HELLOWORLD_BRANCH" "$OPENWRT_HELLOWORLD_COMMIT" package/helloworld
-# 移除 openwrt_helloworld 自带的同名 Nikki 包，避免与下方固定 commit 克隆的 Nikki 套件冲突
-# （否则 luci-app-nikki 会误用 helloworld 里的旧版 UI，与新后端配置项不一致）
-rm -rf package/helloworld/nikki package/helloworld/luci-app-nikki
-
 # ---- 固定 golang 工具链版本 ----
 rm -rf feeds/packages/lang/golang
 clone_pinned_repo "$GOLANG_REPO" "$GOLANG_BRANCH" "$GOLANG_COMMIT" feeds/packages/lang/golang
