@@ -2,11 +2,11 @@
 
 GOLANG_REPO="https://github.com/sbwml/packages_lang_golang"
 GOLANG_BRANCH="26.x"
-GOLANG_COMMIT="dd4792423c1e93788fe25415ba04398f9c34e298"
+GOLANG_COMMIT="93c6dbd1dd25dc66ab67772cf9751a719554bfba"
 
 MAOFAN_REPO="https://github.com/huladabang/luci-theme-maofan"
 MAOFAN_BRANCH="main"
-MAOFAN_COMMIT="89b5af1e742555a44489b7154c128337ea28db13"
+MAOFAN_COMMIT="b462e42bf99ee4f79a8592eab0c0f06af734decb"
 
 AURORA_THEME_REPO="https://github.com/eamonxg/luci-theme-aurora"
 AURORA_THEME_BRANCH="master"
@@ -22,11 +22,11 @@ EXTRA_PACKAGES_COMMIT="c7fc2e68e5252768616a3a281ce673bd4b19b7d0"
 
 LUCKY_REPO="https://github.com/gdy666/luci-app-lucky"
 LUCKY_BRANCH="main"
-LUCKY_COMMIT="c1730565c6df4ab30d345cf73584f03f5cc7bc8f"
+LUCKY_COMMIT="6a45642e369c70d8eb4ecb7aba092e2787d42dfb"
 
 WRTUPDATE_REPO="https://github.com/iazhan/luci-app-wrtupdate"
 WRTUPDATE_BRANCH="main"
-WRTUPDATE_COMMIT="91b9c08290991365590d4fa2043526ceaa1065cc"
+WRTUPDATE_COMMIT="998cd96cbc4c79c0d3aec403042660f028173e55"
 
 NIKKI_REPO="https://github.com/nikkinikki-org/OpenWrt-nikki"
 NIKKI_BRANCH="main"
