@@ -4,10 +4,10 @@
 
 基于 [LiBwrt/LibWrt](https://github.com/LiBwrt/LibWrt) 的 OpenWrt 自动化编译模板仓库
 
-[![Build OpenWrt](https://github.com/iazhan/OpenWrt-Builder/actions/workflows/build-openwrt.yml/badge.svg)](https://github.com/iazhan/OpenWrt-Builder/actions/workflows/build-openwrt.yml)
-[![Manual Build](https://github.com/iazhan/OpenWrt-Builder/actions/workflows/manual-build.yml/badge.svg)](https://github.com/iazhan/OpenWrt-Builder/actions/workflows/manual-build.yml)
-[![Check Update](https://github.com/iazhan/OpenWrt-Builder/actions/workflows/check-update.yml/badge.svg)](https://github.com/iazhan/OpenWrt-Builder/actions/workflows/check-update.yml)
-[![Validate](https://github.com/iazhan/OpenWrt-Builder/actions/workflows/validate-configs.yml/badge.svg)](https://github.com/iazhan/OpenWrt-Builder/actions/workflows/validate-configs.yml)
+[![编译 OpenWrt](https://github.com/iazhan/OpenWrt-Builder/actions/workflows/build-openwrt.yml/badge.svg)](https://github.com/iazhan/OpenWrt-Builder/actions/workflows/build-openwrt.yml)
+[![手动触发编译](https://github.com/iazhan/OpenWrt-Builder/actions/workflows/manual-build.yml/badge.svg)](https://github.com/iazhan/OpenWrt-Builder/actions/workflows/manual-build.yml)
+[![检查上游更新](https://github.com/iazhan/OpenWrt-Builder/actions/workflows/check-update.yml/badge.svg)](https://github.com/iazhan/OpenWrt-Builder/actions/workflows/check-update.yml)
+[![校验配置与脚本](https://github.com/iazhan/OpenWrt-Builder/actions/workflows/validate-configs.yml/badge.svg)](https://github.com/iazhan/OpenWrt-Builder/actions/workflows/validate-configs.yml)
 [![Latest Release](https://img.shields.io/github/v/release/iazhan/OpenWrt-Builder?display_name=tag)](https://github.com/iazhan/OpenWrt-Builder/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
@@ -151,10 +151,9 @@
 | --- | --- | --- |
 | 自动编译 | `.github/workflows/build-openwrt.yml` | 代码变更后自动构建，支持矩阵遍历 `configs/*.config`；PR 只编译不出 Release |
 | 手动编译 | `.github/workflows/manual-build.yml` | 在 Actions 页面手动指定配置名称进行构建 |
-| 上游更新检查 | `.github/workflows/check-update.yml` | 检查 `LiBwrt/LibWrt` 是否有新提交 |
-| 定时触发 | `.github/workflows/schedule-build.yml` | 配合仓库变量按计划触发构建 |
+| 上游更新检查 | `.github/workflows/check-update.yml` | 每 6 小时检查 `LiBwrt/LibWrt` 是否有新提交 |
 | 配置校验 | `.github/workflows/validate-configs.yml` | 校验 `.config`、`.cfg`、脚本命名 / 语法与禁用命令 |
-| 第三方组件升级 | `.github/workflows/update-third-party.yml` | 定时检查 `scripts/third-party-sources.sh` 对应上游分支，有更新时创建 PR 并启用 auto-merge |
+| 第三方组件升级 | `.github/workflows/update-third-party.yml` | 每天检查 `scripts/third-party-sources.sh` 对应上游分支，有更新时创建 PR 并启用 auto-merge |
 | 合并后触发编译 | `.github/workflows/trigger-build-after-merge.yml` | `auto/third-party-*` PR 合并后显式触发 `build-openwrt.yml` |
 
 ### 第三方组件自动升级配置
@@ -170,19 +169,19 @@
 
 `main` 分支受 Ruleset 保护，必须通过以下两个 required checks 才能合并：
 
-- `validate`（`Validate Configs & Scripts`）
-- `编译 ZN_M2-NOWiFi`（`Build OpenWrt` 中的实际编译任务）
+- `配置校验`（`校验配置与脚本`）
+- `编译 ZN_M2-NOWiFi`（`编译 OpenWrt` 中的实际编译任务）
 
 注意：
 
 - **不能直接 push 到 `main`**：Bypass list 为空时，直接推送会被 GitHub 拒绝（`GH013: required status checks are expected`），管理员也一样；这是预期行为。
-- 正确流程：从 `main` 新建分支 → 提交并 push 分支 → 开 PR → 等待 `validate` 与 PR 编译通过 → 合并。PR 上的 `build-openwrt.yml` 只编译校验，不会发布 Release；合并到 `main` 后才走正常构建/发布流程。
+- 正确流程：从 `main` 新建分支 → 提交并 push 分支 → 开 PR → 等待 `配置校验` 与 PR 编译通过 → 合并。PR 上的 `build-openwrt.yml` 只编译校验，不会发布 Release；合并到 `main` 后才走正常构建/发布流程。
 - 合并后如果 push 事件没有触发编译（例如使用 `GITHUB_TOKEN` 合并），或走的是 `auto/third-party-*` 自动升级 PR，则通过 `trigger-build-after-merge.yml` 或手动执行 `gh workflow run build-openwrt.yml --ref main` 显式触发。
 - 只有管理员在 Ruleset 的 **Bypass list** 中显式加入账号或角色后，才允许绕过检查直接推送 `main`；修改或弱化 Ruleset 需要先确认。
 
 ## 编译流程（GitHub Actions）
 
-1. 合并 PR 到 `main`（或在管理员配置了 Ruleset bypass 后直接推送 `main`），或在 Actions 页面手动触发 `Build OpenWrt` / `手动触发编译`（也可由上游更新检查或定时任务触发）。
+1. 合并 PR 到 `main`（或在管理员配置了 Ruleset bypass 后直接推送 `main`），或在 Actions 页面手动触发 `编译 OpenWrt` / `手动触发编译`（也可由上游更新检查触发）。
 2. 工作流依次执行：
    0. 生成统一构建版本号（`BUILD_VERSION` / `BUILD_TS` / `RELEASE_TAG`）
    1. 克隆 `LiBwrt/LibWrt`
@@ -203,7 +202,6 @@
 │  ├─ build-openwrt.yml
 │  ├─ manual-build.yml
 │  ├─ check-update.yml
-│  ├─ schedule-build.yml
 │  ├─ trigger-build-after-merge.yml
 │  ├─ update-third-party.yml
 │  └─ validate-configs.yml

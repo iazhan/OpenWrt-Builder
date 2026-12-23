@@ -1,4 +1,4 @@
-name: Build OpenWrt
+name: 编译 OpenWrt
 
 on:
   push:
@@ -27,12 +27,11 @@ on:
         default: 'false'
 
 permissions:
-  contents: write
-  actions: write
+  contents: read
 
 concurrency:
   group: build-openwrt-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   # 上游已由 LiBwrt/openwrt-6.x 更名为 LiBwrt/LibWrt，分支同步改为 25.12-nss
@@ -44,6 +43,7 @@ jobs:
   matrix:
     name: 生成编译矩阵
     runs-on: ubuntu-22.04
+    timeout-minutes: 10
     outputs:
       matrix: ${{ steps.set-matrix.outputs.matrix }}
     steps:
@@ -314,7 +314,7 @@ jobs:
 
       - name: 上传固件到 Artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: steps.organize.outputs.status == 'success'
+        if: github.event_name != 'pull_request' && steps.organize.outputs.status == 'success'
         with:
           name: OpenWrt_firmware${{ env.DEVICE_NAME }}${{ env.FILE_DATE }}
           path: ${{ env.FIRMWARE }}

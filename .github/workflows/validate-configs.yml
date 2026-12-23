@@ -1,4 +1,4 @@
-name: Validate Configs & Scripts
+name: 校验配置与脚本
 
 on:
   pull_request:
@@ -19,12 +19,19 @@ concurrency:
 
 jobs:
   validate:
+    name: 配置校验
     runs-on: ubuntu-22.04
+    timeout-minutes: 10
     steps:
-      - name: Checkout
+      - name: 检出仓库
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
 
-      - name: Validate config files
+      - name: 校验工作流 YAML
+        run: |
+          set -euo pipefail
+          ruby -ryaml -e 'Dir[".github/workflows/*.yml"].sort.each { |f| YAML.load_file(f); puts "✅ #{f}" }'
+
+      - name: 校验配置文件
         run: |
           set -euo pipefail
           shopt -s nullglob
@@ -53,7 +60,7 @@ jobs:
           fi
           echo "✅ config 文件基础检查通过（$checked 个设备配置）"
 
-      - name: Validate cfg files
+      - name: 校验 cfg 文件
         run: |
           set -euo pipefail
           shopt -s nullglob
@@ -85,7 +92,7 @@ jobs:
           done
           echo "✅ cfg 文件检查通过"
 
-      - name: Validate script naming
+      - name: 校验脚本命名
         run: |
           set -euo pipefail
           if [ -f scripts/customize.sh ]; then
@@ -101,7 +108,7 @@ jobs:
           done
           echo "✅ diy 脚本命名检查通过"
 
-      - name: Shell syntax check
+      - name: Shell 语法检查
         run: |
           set -euo pipefail
           shopt -s nullglob
@@ -110,7 +117,7 @@ jobs:
           done
           echo "✅ shell 语法检查通过"
 
-      - name: Guard known-bad build commands
+      - name: 拦截禁用构建命令
         run: |
           set -euo pipefail
           # 构建约束回归守卫：禁止全量 feeds install -a 与不存在的 make olddefconfig。
