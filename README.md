@@ -151,10 +151,9 @@
 | --- | --- | --- |
 | 自动编译 | `.github/workflows/build-openwrt.yml` | 代码变更后自动构建，支持矩阵遍历 `configs/*.config`；PR 只编译不出 Release |
 | 手动编译 | `.github/workflows/manual-build.yml` | 在 Actions 页面手动指定配置名称进行构建 |
-| 上游更新检查 | `.github/workflows/check-update.yml` | 检查 `LiBwrt/LibWrt` 是否有新提交 |
-| 定时触发 | `.github/workflows/schedule-build.yml` | 配合仓库变量按计划触发构建 |
+| 上游更新检查 | `.github/workflows/check-update.yml` | 每 6 小时检查 `LiBwrt/LibWrt` 是否有新提交 |
 | 配置校验 | `.github/workflows/validate-configs.yml` | 校验 `.config`、`.cfg`、脚本命名 / 语法与禁用命令 |
-| 第三方组件升级 | `.github/workflows/update-third-party.yml` | 定时检查 `scripts/third-party-sources.sh` 对应上游分支，有更新时创建 PR 并启用 auto-merge |
+| 第三方组件升级 | `.github/workflows/update-third-party.yml` | 每天检查 `scripts/third-party-sources.sh` 对应上游分支，有更新时创建 PR 并启用 auto-merge |
 | 合并后触发编译 | `.github/workflows/trigger-build-after-merge.yml` | `auto/third-party-*` PR 合并后显式触发 `build-openwrt.yml` |
 
 ### 第三方组件自动升级配置
@@ -182,7 +181,7 @@
 
 ## 编译流程（GitHub Actions）
 
-1. 合并 PR 到 `main`（或在管理员配置了 Ruleset bypass 后直接推送 `main`），或在 Actions 页面手动触发 `Build OpenWrt` / `手动触发编译`（也可由上游更新检查或定时任务触发）。
+1. 合并 PR 到 `main`（或在管理员配置了 Ruleset bypass 后直接推送 `main`），或在 Actions 页面手动触发 `Build OpenWrt` / `手动触发编译`（也可由上游更新检查触发）。
 2. 工作流依次执行：
    0. 生成统一构建版本号（`BUILD_VERSION` / `BUILD_TS` / `RELEASE_TAG`）
    1. 克隆 `LiBwrt/LibWrt`
@@ -203,7 +202,6 @@
 │  ├─ build-openwrt.yml
 │  ├─ manual-build.yml
 │  ├─ check-update.yml
-│  ├─ schedule-build.yml
 │  ├─ trigger-build-after-merge.yml
 │  ├─ update-third-party.yml
 │  └─ validate-configs.yml
