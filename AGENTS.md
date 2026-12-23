@@ -16,7 +16,7 @@ Keep new device support in matching `configs/<name>.config` and `configs/<name>.
 3. **Keep `diy-2-packages.sh` re-indexing local feed replacements** with `./scripts/feeds update -i luci packages` instead of full `feeds update -a` / `install -a`.
 
 ## Branch Protection & PR Workflow
-`main` is protected by a GitHub Ruleset that requires two status checks: `validate` and `编译 ZN_M2-NOWiFi`. The Bypass list is intentionally empty, so **direct pushes to `main` are rejected** (even for admins) with `GH013: 2 of 2 required status checks are expected` until the checks run.
+`main` is protected by a GitHub Ruleset that requires two status checks: `配置校验` and `编译 ZN_M2-NOWiFi`. The Bypass list is intentionally empty, so **direct pushes to `main` are rejected** (even for admins) with `GH013: 2 of 2 required status checks are expected` until the checks run.
 
 - Make changes on a feature/fix branch, push that branch, and open a PR against `main`.
 - Let `validate-configs.yml` and the PR compile in `build-openwrt.yml` pass before merging. PR builds compile the firmware but do not publish a Release.

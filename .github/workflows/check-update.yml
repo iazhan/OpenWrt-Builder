@@ -14,6 +14,7 @@ jobs:
   check:
     name: 检查源码更新
     runs-on: ubuntu-22.04
+    timeout-minutes: 10
     permissions:
       # 触发 build-openwrt 工作流 + 读写 Actions Cache
       actions: write
