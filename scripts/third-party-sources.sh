@@ -16,9 +16,9 @@ AURORA_CONFIG_REPO="https://github.com/eamonxg/luci-app-aurora-config"
 AURORA_CONFIG_BRANCH="master"
 AURORA_CONFIG_COMMIT="3b15aa3bcb39da16378afdb0f8ce2fa139a48e5b"
 
-EXTRA_PACKAGES_REPO="https://github.com/VIKINGYFY/packages"
-EXTRA_PACKAGES_BRANCH="main"
-EXTRA_PACKAGES_COMMIT="c7fc2e68e5252768616a3a281ce673bd4b19b7d0"
+LAN_WAKE_REPO="https://github.com/adminchenyu/LAN-Wake"
+LAN_WAKE_BRANCH="main"
+LAN_WAKE_COMMIT="893805ee2f57b4490cc38e0abfd1aa45f362a958"
 
 LUCKY_REPO="https://github.com/gdy666/luci-app-lucky"
 LUCKY_BRANCH="main"
@@ -91,7 +91,7 @@ emit_third_party_markdown() {
 - \`maofan-stun\`: [huladabang/luci-theme-maofan@${MAOFAN_COMMIT}](https://github.com/huladabang/luci-theme-maofan/commit/${MAOFAN_COMMIT})
 - \`luci-theme-aurora\`: [eamonxg/luci-theme-aurora@${AURORA_THEME_COMMIT}](https://github.com/eamonxg/luci-theme-aurora/commit/${AURORA_THEME_COMMIT})
 - \`luci-app-aurora-config\`: [eamonxg/luci-app-aurora-config@${AURORA_CONFIG_COMMIT}](https://github.com/eamonxg/luci-app-aurora-config/commit/${AURORA_CONFIG_COMMIT})
-- \`luci-app-wolplus\`: [VIKINGYFY/packages@${EXTRA_PACKAGES_COMMIT}](https://github.com/VIKINGYFY/packages/commit/${EXTRA_PACKAGES_COMMIT})
+- \`luci-app-lan-wake\`: [adminchenyu/LAN-Wake@${LAN_WAKE_COMMIT}](https://github.com/adminchenyu/LAN-Wake/commit/${LAN_WAKE_COMMIT})
 - \`luci-app-lucky\`: [gdy666/luci-app-lucky@${LUCKY_COMMIT}](https://github.com/gdy666/luci-app-lucky/commit/${LUCKY_COMMIT})
 - \`wrtupdate\` / \`luci-app-wrtupdate\`: [iazhan/luci-app-wrtupdate@${WRTUPDATE_COMMIT}](https://github.com/iazhan/luci-app-wrtupdate/commit/${WRTUPDATE_COMMIT})
 - \`nikki\` / \`luci-app-nikki\` / \`mihomo-meta\`: [nikkinikki-org/OpenWrt-nikki@${NIKKI_COMMIT}](https://github.com/nikkinikki-org/OpenWrt-nikki/commit/${NIKKI_COMMIT})

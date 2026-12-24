@@ -49,9 +49,9 @@
 | 纯无 Wi-Fi（NOWIFI） | `NOWIFI=true`、`lib-nowifi.sh`、`diy-4-nowifi.sh`、`post-defconfig` | defconfig 前后两阶段按目录剔除无线驱动 / 固件 / 配置服务，保留 `iwinfo` / `rpcd-mod-iwinfo` 供 LuCI 依赖 |
 | 界面与主题 | `luci`、`luci-compat`、`luci-theme-maofan`（固定 commit）、`luci-app-maofan` / `maofan-data` / `maofan-stun`、`luci-theme-bootstrap`、`default-settings` / `default-settings-chn`、中文语言包 | 默认 MaoFan 主题，首次启动自动激活；中文界面与 LuCI 状态页构建署名 |
 | 透明代理 | `luci-app-nikki`（固定 commit）+ `nikki` + `mihomo-meta` 内核（源码编译，随镜像打包） | Nikki 开箱可用（mihomo Meta 内核随固件提供，无需路由器联网下载）；`sing-box` / HomeProxy / OpenClash 未启用 |
-| DNS 与组网 | `wireguard-tools` / `luci-proto-wireguard`（DNS 由 Nikki 接管） | WireGuard VPN |
-| 守护与工具 | `luci-app-ttyd` + `ttyd`、`luci-app-upnp` + `miniupnpd-nftables`、`luci-app-wol` + `etherwake`、`luci-app-lucky` + `lucky`、`htop`、`ca-certificates`、`resolveip` | Web 终端、UPnP、网络唤醒、Lucky 服务与基础诊断 |
-| 第三方组件 | MaoFan、Lucky、Nikki（含 `luci-app-nikki` / `nikki` / `mihomo-meta`）、Golang、Aurora 主题 / 配置、`luci-app-wolplus` | 仓库地址、分支与固定 commit 统一维护在 `scripts/third-party-sources.sh`；固定 commit 保证可复现，支持自动升级 PR |
+| DNS | DNS 由 Nikki（mihomo）接管 | 不启用 WireGuard |
+| 守护与工具 | `luci-app-ttyd` + `ttyd`、`luci-app-upnp` + `miniupnpd-nftables`、`luci-app-lan-wake` + `etherwake`、`luci-app-lucky` + `lucky`、`htop`、`ca-certificates`、`resolveip` | Web 终端、UPnP、局域网设备唤醒（LAN-Wake）、Lucky 服务与基础诊断 |
+| 第三方组件 | MaoFan、Lucky、Nikki（含 `luci-app-nikki` / `nikki` / `mihomo-meta`）、LAN-Wake、Golang、Aurora 主题 / 配置 | 仓库地址、分支与固定 commit 统一维护在 `scripts/third-party-sources.sh`；固定 commit 保证可复现，支持自动升级 PR |
 | 在线固件升级 | `luci-app-wrtupdate` + `wrtupdate`（固定 commit） | 通用插件，默认 `scheme=auto` 适配本仓库 Release；菜单 **系统 → 固件在线升级**，默认仅检查/下载/校验，不自动刷写 |
 | 模板扩展 | `configs/<设备>.config` + `<设备>.cfg`、`scripts/diy-<数字>-*.sh`、`feeds.conf.default` 覆盖入口 | 可按设备 / 包清单自由扩展，无需改动 workflow |
 
