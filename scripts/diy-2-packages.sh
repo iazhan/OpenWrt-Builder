@@ -14,7 +14,7 @@ source "$GITHUB_WORKSPACE/scripts/third-party-sources.sh"
 rm -rf feeds/luci/applications/luci-app-argon-config
 rm -rf feeds/luci/themes/luci-theme-argon
 rm -rf feeds/luci/themes/luci-theme-aurora
-rm -rf package/lucky package/luci-app-lucky package/luci-app-openclash
+rm -rf package/lucky package/luci-app-lucky package/luci-app-openclash package/luci-app-wolplus
 rm -rf package/nikki package/luci-app-nikki package/mihomo-meta
 
 # ---- 固定 golang 工具链版本 ----
@@ -27,8 +27,13 @@ git_sparse_clone_pinned "$MAOFAN_BRANCH" "$MAOFAN_REPO" "$MAOFAN_COMMIT" \
 clone_pinned_repo "$AURORA_THEME_REPO" "$AURORA_THEME_BRANCH" "$AURORA_THEME_COMMIT" feeds/luci/themes/luci-theme-aurora
 clone_pinned_repo "$AURORA_CONFIG_REPO" "$AURORA_CONFIG_BRANCH" "$AURORA_CONFIG_COMMIT" feeds/luci/applications/luci-app-aurora-config
 
-# ---- 额外插件（固定 commit 稀疏克隆）----
-git_sparse_clone_pinned "$EXTRA_PACKAGES_BRANCH" "$EXTRA_PACKAGES_REPO" "$EXTRA_PACKAGES_COMMIT" luci-app-wolplus
+# ---- 局域网设备唤醒（LAN-Wake，固定 commit）----
+mkdir -p package
+clone_pinned_repo "$LAN_WAKE_REPO" "$LAN_WAKE_BRANCH" "$LAN_WAKE_COMMIT" package/luci-app-lan-wake
+# 上游 po 目录仍为 zh-cn，新版 LuCI 只识别 po/zh_Hans（包名仍映射为 luci-i18n-lan-wake-zh-cn）
+if [ -d package/luci-app-lan-wake/po/zh-cn ] && [ ! -d package/luci-app-lan-wake/po/zh_Hans ]; then
+  mv package/luci-app-lan-wake/po/zh-cn package/luci-app-lan-wake/po/zh_Hans
+fi
 
 # ---- Lucky（固定 commit 稀疏克隆）----
 git_sparse_clone_pinned "$LUCKY_BRANCH" "$LUCKY_REPO" "$LUCKY_COMMIT" lucky luci-app-lucky
