@@ -30,6 +30,10 @@ clone_pinned_repo "$AURORA_CONFIG_REPO" "$AURORA_CONFIG_BRANCH" "$AURORA_CONFIG_
 # ---- 局域网设备唤醒（LAN-Wake，固定 commit）----
 mkdir -p package
 clone_pinned_repo "$LAN_WAKE_REPO" "$LAN_WAKE_BRANCH" "$LAN_WAKE_COMMIT" package/luci-app-lan-wake
+# 上游 po 目录仍为 zh-cn，新版 LuCI 只识别 po/zh_Hans（包名仍映射为 luci-i18n-lan-wake-zh-cn）
+if [ -d package/luci-app-lan-wake/po/zh-cn ] && [ ! -d package/luci-app-lan-wake/po/zh_Hans ]; then
+  mv package/luci-app-lan-wake/po/zh-cn package/luci-app-lan-wake/po/zh_Hans
+fi
 
 # ---- Lucky（固定 commit 稀疏克隆）----
 git_sparse_clone_pinned "$LUCKY_BRANCH" "$LUCKY_REPO" "$LUCKY_COMMIT" lucky luci-app-lucky
