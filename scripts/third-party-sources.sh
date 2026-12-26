@@ -20,10 +20,6 @@ LAN_WAKE_REPO="https://github.com/adminchenyu/LAN-Wake"
 LAN_WAKE_BRANCH="main"
 LAN_WAKE_COMMIT="893805ee2f57b4490cc38e0abfd1aa45f362a958"
 
-LUCKY_REPO="https://github.com/gdy666/luci-app-lucky"
-LUCKY_BRANCH="main"
-LUCKY_COMMIT="6a45642e369c70d8eb4ecb7aba092e2787d42dfb"
-
 WRTUPDATE_REPO="https://github.com/iazhan/luci-app-wrtupdate"
 WRTUPDATE_BRANCH="main"
 WRTUPDATE_COMMIT="dc81f320b791938d3aaf76d1a0724cebe5c954fe"
@@ -92,7 +88,6 @@ emit_third_party_markdown() {
 - \`luci-theme-aurora\`: [eamonxg/luci-theme-aurora@${AURORA_THEME_COMMIT}](https://github.com/eamonxg/luci-theme-aurora/commit/${AURORA_THEME_COMMIT})
 - \`luci-app-aurora-config\`: [eamonxg/luci-app-aurora-config@${AURORA_CONFIG_COMMIT}](https://github.com/eamonxg/luci-app-aurora-config/commit/${AURORA_CONFIG_COMMIT})
 - \`luci-app-lan-wake\`: [adminchenyu/LAN-Wake@${LAN_WAKE_COMMIT}](https://github.com/adminchenyu/LAN-Wake/commit/${LAN_WAKE_COMMIT})
-- \`luci-app-lucky\`: [gdy666/luci-app-lucky@${LUCKY_COMMIT}](https://github.com/gdy666/luci-app-lucky/commit/${LUCKY_COMMIT})
 - \`wrtupdate\` / \`luci-app-wrtupdate\`: [iazhan/luci-app-wrtupdate@${WRTUPDATE_COMMIT}](https://github.com/iazhan/luci-app-wrtupdate/commit/${WRTUPDATE_COMMIT})
 - \`nikki\` / \`luci-app-nikki\` / \`mihomo-meta\`: [nikkinikki-org/OpenWrt-nikki@${NIKKI_COMMIT}](https://github.com/nikkinikki-org/OpenWrt-nikki/commit/${NIKKI_COMMIT})
 - \`mihomo\`（Nikki 使用的 Meta 内核，源码编译，版本由固定 commit 内 \`mihomo-meta/Makefile\` 决定）: [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo)

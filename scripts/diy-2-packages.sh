@@ -14,7 +14,7 @@ source "$GITHUB_WORKSPACE/scripts/third-party-sources.sh"
 rm -rf feeds/luci/applications/luci-app-argon-config
 rm -rf feeds/luci/themes/luci-theme-argon
 rm -rf feeds/luci/themes/luci-theme-aurora
-rm -rf package/lucky package/luci-app-lucky package/luci-app-openclash package/luci-app-wolplus
+rm -rf package/luci-app-openclash package/luci-app-wolplus
 rm -rf package/nikki package/luci-app-nikki package/mihomo-meta
 
 # ---- 固定 golang 工具链版本 ----
@@ -34,9 +34,12 @@ clone_pinned_repo "$LAN_WAKE_REPO" "$LAN_WAKE_BRANCH" "$LAN_WAKE_COMMIT" package
 if [ -d package/luci-app-lan-wake/po/zh-cn ] && [ ! -d package/luci-app-lan-wake/po/zh_Hans ]; then
   mv package/luci-app-lan-wake/po/zh-cn package/luci-app-lan-wake/po/zh_Hans
 fi
-
-# ---- Lucky（固定 commit 稀疏克隆）----
-git_sparse_clone_pinned "$LUCKY_BRANCH" "$LUCKY_REPO" "$LUCKY_COMMIT" lucky luci-app-lucky
+# 上游仓库把脚本存为 0644，只靠 postinst 在 opkg 安装时 chmod；
+# 固件镜像构建时 postinst 不会执行，rpcd 会跳过不可执行插件，需在构建期补权限。
+chmod 755 \
+  package/luci-app-lan-wake/root/usr/libexec/rpcd/lan-wake \
+  package/luci-app-lan-wake/root/usr/libexec/lan-wake-update-mac-vendors.sh \
+  package/luci-app-lan-wake/root/etc/uci-defaults/90_luci-app-lan-wake
 
 # ---- wrtupdate 在线升级插件（固定 commit 稀疏克隆）----
 git_sparse_clone_pinned "$WRTUPDATE_BRANCH" "$WRTUPDATE_REPO" "$WRTUPDATE_COMMIT" \
