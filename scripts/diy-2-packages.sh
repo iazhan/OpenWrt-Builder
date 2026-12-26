@@ -13,7 +13,6 @@ source "$GITHUB_WORKSPACE/scripts/third-party-sources.sh"
 # ---- 移除 feeds 中的旧版包，替换为固定版本 ----
 rm -rf feeds/luci/applications/luci-app-argon-config
 rm -rf feeds/luci/themes/luci-theme-argon
-rm -rf feeds/luci/themes/luci-theme-aurora
 rm -rf package/luci-app-openclash package/luci-app-wolplus
 rm -rf package/nikki package/luci-app-nikki package/mihomo-meta
 
@@ -24,8 +23,6 @@ clone_pinned_repo "$GOLANG_REPO" "$GOLANG_BRANCH" "$GOLANG_COMMIT" feeds/package
 # ---- 主题（固定 commit）----
 git_sparse_clone_pinned "$MAOFAN_BRANCH" "$MAOFAN_REPO" "$MAOFAN_COMMIT" \
   packages/luci-theme-maofan packages/luci-app-maofan packages/maofan-data packages/maofan-stun
-clone_pinned_repo "$AURORA_THEME_REPO" "$AURORA_THEME_BRANCH" "$AURORA_THEME_COMMIT" feeds/luci/themes/luci-theme-aurora
-clone_pinned_repo "$AURORA_CONFIG_REPO" "$AURORA_CONFIG_BRANCH" "$AURORA_CONFIG_COMMIT" feeds/luci/applications/luci-app-aurora-config
 
 # ---- 局域网设备唤醒（LAN-Wake，固定 commit）----
 mkdir -p package
