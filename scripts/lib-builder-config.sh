@@ -22,21 +22,10 @@ cfg_get_trimmed_value() {
   trim_whitespace "$(cfg_get_value "$1" "$2")"
 }
 
-default_theme_config_package() {
-  case "$1" in
-    luci-theme-aurora)
-      printf '%s' 'luci-app-aurora-config'
-      ;;
-    *)
-      printf '%s' ''
-      ;;
-  esac
-}
-
 builder_config_defaults() {
   DEFAULT_IP="192.168.100.1"
   DEFAULT_THEME="luci-theme-maofan"
-  THEME_CONFIG_PACKAGE="$(default_theme_config_package "$DEFAULT_THEME")"
+  THEME_CONFIG_PACKAGE=""
   DEFAULT_HOSTNAME="OpenWrt"
   BUILDER_NAME="OpenWrt Builder"
   RELEASES_URL=""
@@ -90,7 +79,7 @@ load_builder_cfg() {
   if [ -n "$_theme_cfg" ]; then
     THEME_CONFIG_PACKAGE="$_theme_cfg"
   else
-    THEME_CONFIG_PACKAGE="$(default_theme_config_package "$DEFAULT_THEME")"
+    THEME_CONFIG_PACKAGE=""
   fi
 }
 
