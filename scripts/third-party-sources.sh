@@ -6,7 +6,7 @@ GOLANG_COMMIT="93c6dbd1dd25dc66ab67772cf9751a719554bfba"
 
 MAOFAN_REPO="https://github.com/huladabang/luci-theme-maofan"
 MAOFAN_BRANCH="main"
-MAOFAN_COMMIT="9567391b59f43eb4e06151b61697de656cc37c48"
+MAOFAN_COMMIT="c9e3261bfbc8ed05192b81d4aec982d86a3dfea9"
 
 AURORA_THEME_REPO="https://github.com/eamonxg/luci-theme-aurora"
 AURORA_THEME_BRANCH="master"
