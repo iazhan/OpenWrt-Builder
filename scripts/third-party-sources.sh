@@ -26,7 +26,7 @@ LUCKY_COMMIT="6a45642e369c70d8eb4ecb7aba092e2787d42dfb"
 
 WRTUPDATE_REPO="https://github.com/iazhan/luci-app-wrtupdate"
 WRTUPDATE_BRANCH="main"
-WRTUPDATE_COMMIT="dc81f320b791938d3aaf76d1a0724cebe5c954fe"
+WRTUPDATE_COMMIT="01344be47a7f4b46414f61ab8b48abf1ba7324a4"
 
 NIKKI_REPO="https://github.com/nikkinikki-org/OpenWrt-nikki"
 NIKKI_BRANCH="main"
