@@ -6,7 +6,7 @@ GOLANG_COMMIT="93c6dbd1dd25dc66ab67772cf9751a719554bfba"
 
 MAOFAN_REPO="https://github.com/huladabang/luci-theme-maofan"
 MAOFAN_BRANCH="main"
-MAOFAN_COMMIT="c9e3261bfbc8ed05192b81d4aec982d86a3dfea9"
+MAOFAN_COMMIT="3de4a422ac5a512802bee6d0a44578afe6e663c2"
 
 LAN_WAKE_REPO="https://github.com/adminchenyu/LAN-Wake"
 LAN_WAKE_BRANCH="main"
